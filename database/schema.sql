@@ -56,3 +56,26 @@ CREATE TABLE Claim (
 	);
 
 --Notification Table--
+CREATE TABLE Notification (
+    NotificationID INT AUTO_INCREMENT PRIMARY KEY,
+    UserID INT NOT NULL,
+    Message TEXT NOT NULL,
+    IsRead BOOLEAN DEFAULT FALSE,
+    DateCreated DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT FK_Notification_User
+        FOREIGN KEY (UserID)
+        REFERENCES User(UserID)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE
+);
+
+--System Setting Table--
+CREATE TABLE SystemSetting (
+    SettingID INT AUTO_INCREMENT PRIMARY KEY,
+    SettingName VARCHAR(100) NOT NULL UNIQUE,
+    SettingValue TEXT,
+    Description TEXT,
+    DateUpdated DATETIME DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+);
