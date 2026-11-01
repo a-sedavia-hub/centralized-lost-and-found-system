@@ -5,11 +5,11 @@ const cors = require("cors");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const db = require('./config/db');
+const db = require("./config/db");
 // Middleware Setup
 app.use(
   cors({
-    origin: "http://localhost:5173/",
+    origin: "http://localhost:5173",
     credentials: true,
   }),
 );
