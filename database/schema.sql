@@ -2,80 +2,80 @@ CREATE DATABASE cvsu_lost_and_found;
 USE  cvsu_lost_and_found;
 
 --User Table--
-CREATE TABLE User (
-    UserID INT AUTO_INCREMENT PRIMARY KEY,
-    FullName VARCHAR(100) NOT NULL,
-    Email VARCHAR(100) NOT NULL UNIQUE,
-    Role ENUM('Student','Instructor/Faculty','Admin') NOT NULL,
-    PasswordHash VARCHAR(255) NOT NULL,
-    Status ENUM('Active','Inactive') DEFAULT 'Active',
-    CreatedAt DATETIME DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE user (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    full_name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    user_role ENUM('Student','Instructor/Faculty','Admin') NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    user_status ENUM('Active','Inactive') DEFAULT 'Active',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
 --Item Table--
-CREATE TABLE Item (
-    ItemID INT AUTO_INCREMENT PRIMARY KEY,
-    ItemName VARCHAR(100) NOT NULL,
-    Category VARCHAR(50) NOT NULL,
-    Description TEXT,
-    ItemType ENUM('Lost', 'Found') NOT NULL,
-    ImageURL VARCHAR(255) DEFAULT NULL,
-    Location VARCHAR(150) NOT NULL,
-    Status ENUM('Unclaimed','Claimed') DEFAULT 'Unclaimed',
-    DateReported DATETIME DEFAULT CURRENT_TIMESTAMP,
-    ReporterID INT NOT NULL,
+CREATE TABLE item (
+    item_id INT AUTO_INCREMENT PRIMARY KEY,
+    item_name VARCHAR(100) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    item_description TEXT,
+    item_type ENUM('Lost', 'Found') NOT NULL,
+    image_url VARCHAR(255) DEFAULT NULL,
+    item_location VARCHAR(150) NOT NULL,
+    item_status ENUM('Unclaimed','Claimed') DEFAULT 'Unclaimed',
+    date_reported DATETIME DEFAULT CURRENT_TIMESTAMP,
+    reporter_id INT NOT NULL,
 
-    CONSTRAINT FK_Item_User
-        FOREIGN KEY (ReporterID)
-        REFERENCES User(UserID)
+    CONSTRAINT fk_item_user
+        FOREIGN KEY (reporter_id)
+        REFERENCES user(user_id)
         ON UPDATE CASCADE
         ON DELETE CASCADE
 );
 
 --Claim Table--
-CREATE TABLE Claim (
-    ClaimID INT AUTO_INCREMENT PRIMARY KEY,
-    ItemID INT NOT NULL,
-    ClaimantID INT NOT NULL,
-    ProofDetails TEXT NOT NULL,
-    ClaimStatus ENUM('Pending','Approved','Rejected')
+CREATE TABLE claim (
+    claim_id INT AUTO_INCREMENT PRIMARY KEY,
+    item_id INT NOT NULL,
+    claimant_id INT NOT NULL,
+    proof_details TEXT NOT NULL,
+    claim_status ENUM('Pending','Approved','Rejected')
         DEFAULT 'Pending',
-    DateFiled DATETIME DEFAULT CURRENT_TIMESTAMP,
+    date_filed DATETIME DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT FK_Claim_Item
-        FOREIGN KEY (ItemID)
-        REFERENCES Item(ItemID)
+    CONSTRAINT fk_claim_item
+        FOREIGN KEY (item_id)
+        REFERENCES item(item_id)
         ON UPDATE CASCADE
         ON DELETE CASCADE,
 
-    CONSTRAINT FK_Claim_User
-        FOREIGN KEY (ClaimantID)
-        REFERENCES User(UserID)
+    CONSTRAINT fk_claim_user
+        FOREIGN KEY (claimant_id)
+        REFERENCES user(user_id)
         ON UPDATE CASCADE
         ON DELETE CASCADE
 	);
 
 --Notification Table--
-CREATE TABLE Notification (
-    NotificationID INT AUTO_INCREMENT PRIMARY KEY,
-    UserID INT NOT NULL,
-    Message TEXT NOT NULL,
-    IsRead BOOLEAN DEFAULT FALSE,
-    DateCreated DATETIME DEFAULT CURRENT_TIMESTAMP,
+CREATE TABLE notification (
+    notification_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    notification_message TEXT NOT NULL,
+    is_read BOOLEAN DEFAULT FALSE,
+    date_created DATETIME DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT FK_Notification_User
-        FOREIGN KEY (UserID)
-        REFERENCES User(UserID)
+    CONSTRAINT fk_notification_user
+        FOREIGN KEY (user_id)
+        REFERENCES user(user_id)
         ON UPDATE CASCADE
         ON DELETE CASCADE
 );
 
 --System Setting Table--
-CREATE TABLE SystemSetting (
-    SettingID INT AUTO_INCREMENT PRIMARY KEY,
-    SettingName VARCHAR(100) NOT NULL UNIQUE,
-    SettingValue TEXT,
-    Description TEXT,
-    DateUpdated DATETIME DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE systemsetting (
+    setting_id INT AUTO_INCREMENT PRIMARY KEY,
+    setting_name VARCHAR(100) NOT NULL UNIQUE,
+    setting_value TEXT,
+    setting_description TEXT,
+    date_updated DATETIME DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP
 );
