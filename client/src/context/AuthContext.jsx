@@ -1,0 +1,53 @@
+
+import { createContext, useContext, useState } from 'react';
+import api from '../services/api';
+
+const AuthContext = createContext();
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  // Login function
+  const login = async (credentials) => {
+    setLoading(true);
+
+    try {
+      const response = await api.post('/auth/login', credentials);
+
+      setUser(response.data.user);
+
+      return response.data;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Logout function
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout');
+    } finally {
+      setUser(null);
+    }
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        setUser,
+        loading,
+        login,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+// Custom hook
+export function useAuth() {
+  return useContext(AuthContext);
+}
