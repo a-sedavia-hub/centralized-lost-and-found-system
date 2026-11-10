@@ -82,9 +82,11 @@ router.post("/login", async (req, res) => {
       return res.status(403).json({ message: "This account is inactive" });
     }
 
-    // Store in session
-    req.session.user_id = user.user_id;
-    req.session.user_role = user.user_role;
+    // Store in session safely
+    if (req.session) {
+      req.session.user_id = user.user_id;
+      req.session.user_role = user.user_role;
+    }
 
     return res.json({
       message: "Login successful",
