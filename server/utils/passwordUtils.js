@@ -9,7 +9,7 @@ const hashPassword = async (password) => {
   }
 
   // Check bcrypt's 72-byte limitation
-  if (bcrypt.truncates(password)) {
+  if (Buffer.byteLength(password, "utf8") > 72) {
     throw new Error("Password exceeds bcrypt's 72-byte limit.");
   }
 
