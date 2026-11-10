@@ -56,4 +56,57 @@ router.post("/register", async (req, res) => {
     });
   }
 });
+
+router.post("/login", async (req, res) => {
+  const { email, password } = req.body || {};
+
+  if (!email || !password) {
+    return res
+      .status(400)
+      .json({ message: "Please provide email and password" });
+  }
+
+  try {
+    const [rows] = await db.query(
+      "SELECT user_id, full_name, email, user_role, password_hash, user_status FROM user WHERE email = ?",
+      [email.trim().toLowerCase()],
+    );
+    const user = rows[0];
+
+    // Same message for unknown email and wrong password
+    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
+
+    if (user.user_status !== "Active") {
+      return res.status(403).json({ message: "This account is inactive" });
+    }
+
+    // Store in session
+    req.session.user_id = user.user_id;
+    req.session.user_role = user.user_role;
+
+    return res.json({
+      message: "Login successful",
+      user: {
+        user_id: user.user_id,
+        full_name: user.full_name,
+        email: user.email,
+        user_role: user.user_role,
+      },
+    });
+  } catch (error) {
+    console.error("Login Error:", error.message);
+    return res.status(500).json({
+      message: "An error occurred while logging in. Please try again later.",
+    });
+  }
+});
+
+router.post("/logout", (req, res) => {
+  req.session.destroy(() => {
+    res.clearCookie("connect.sid");
+    res.json({ message: "Logged out" });
+  });
+});
 module.exports = router;
