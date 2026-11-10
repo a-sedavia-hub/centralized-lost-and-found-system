@@ -37,6 +37,13 @@ function validateField(name, value) {
     case "password": {
       if (!value) return "Password is required.";
       if (value.length < 8) return "Password must be at least 8 characters.";
+
+      // Check exact UTF-8 byte length for bycrypt's 72-byte limit
+      const byteLength = new TextEnconder().encode(value).length;
+      if (byteLength > 72) {
+        return "Password is too long."
+      }
+      
       if (!/[A-Z]/.test(value)) return "Include at least one uppercase letter.";
       if (!/[a-z]/.test(value)) return "Include at least one lowercase letter.";
       if (!/\d/.test(value)) return "Include at least one number.";
