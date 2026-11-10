@@ -1,19 +1,14 @@
-
-import axios from 'axios';
+import axios from "axios";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '',
+  baseURL: import.meta.env.VITE_API_URL || "",
   withCredentials: true,
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
 });
 
 export default api;
 export function getErrorMessage(error, fallback) {
-  return (
-    error.response?.data?.message ||
-    error.message ||
-    fallback
-  );
+  return error.response?.data?.message || error.message || fallback;
 }

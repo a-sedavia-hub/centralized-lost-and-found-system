@@ -1,6 +1,5 @@
-
-import { createContext, useContext, useState } from 'react';
-import api from '../services/api';
+import { createContext, useContext, useState } from "react";
+import api from "../services/api";
 
 const AuthContext = createContext();
 
@@ -13,7 +12,7 @@ export function AuthProvider({ children }) {
     setLoading(true);
 
     try {
-      const response = await api.post('/auth/login', credentials);
+      const response = await api.post("/auth/login", credentials);
 
       setUser(response.data.user);
 
@@ -23,10 +22,21 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Register function
+  const register = async (userData) => {
+    setLoading(true);
+    try {
+      const response = await api.post("/auth/register", userData);
+      return response.data;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Logout function
   const logout = async () => {
     try {
-      await api.post('/auth/logout');
+      await api.post("/auth/logout");
     } finally {
       setUser(null);
     }
@@ -39,6 +49,7 @@ export function AuthProvider({ children }) {
         setUser,
         loading,
         login,
+        register,
         logout,
       }}
     >

@@ -2,6 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const session = require("express-session");
 const cors = require("cors");
+const cookieParser = require("cookie-parser");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -18,18 +19,20 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Routes
-app.use("/api/auth", authRoutes);
+app.set("trust proxy", 1); // Trust first proxy for secure cookies
 
 // Session Handling
+app.use(cookieParser());
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "cvsu_lost_and_found_secret_key",
     resave: false,
-    saveUninitialized: false,
+    saveUninitialized: true, // Change to true so the session object is initialized immediately
+    proxy: true,
     cookie: {
       secure: false,
       httpOnly: true,
+      sameSite: "lax", // Recommended for cross-port requests on localhost
       maxAge: 1000 * 60 * 60 * 24, // 1 day
     },
   }),

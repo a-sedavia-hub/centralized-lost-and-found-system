@@ -1,7 +1,7 @@
 CREATE DATABASE cvsu_lost_and_found;
 USE  cvsu_lost_and_found;
 
---User Table--
+-- User Table --
 CREATE TABLE user (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
     full_name VARCHAR(100) NOT NULL,
@@ -12,7 +12,7 @@ CREATE TABLE user (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
---Item Table--
+-- Item Table --
 CREATE TABLE item (
     item_id INT AUTO_INCREMENT PRIMARY KEY,
     item_name VARCHAR(100) NOT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE item (
         ON DELETE CASCADE
 );
 
---Claim Table--
+-- Claim Table --
 CREATE TABLE claim (
     claim_id INT AUTO_INCREMENT PRIMARY KEY,
     item_id INT NOT NULL,
@@ -55,7 +55,7 @@ CREATE TABLE claim (
         ON DELETE CASCADE
 	);
 
---Notification Table--
+-- Notification Table --
 CREATE TABLE notification (
     notification_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
@@ -70,7 +70,7 @@ CREATE TABLE notification (
         ON DELETE CASCADE
 );
 
---System Setting Table--
+-- System Setting Table --
 CREATE TABLE systemsetting (
     setting_id INT AUTO_INCREMENT PRIMARY KEY,
     setting_name VARCHAR(100) NOT NULL UNIQUE,
@@ -79,3 +79,77 @@ CREATE TABLE systemsetting (
     date_updated DATETIME DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP
 );
+
+CREATE INDEX idx_user_email 
+ON user(email);
+
+CREATE INDEX idx_user_role 
+ON user(user_role);
+
+-- Verify indexes --
+SHOW INDEX FROM user;
+
+-- Check if email search uses index --
+EXPLAIN 
+SELECT user_id, email, password_hash, user_role
+FROM user
+WHERE email = 'juan.delacruz@cvsu.edu.ph';
+
+DROP PROCEDURE IF EXISTS sp_login_user;
+DROP PROCEDURE IF EXISTS sp_get_user_by_id;
+DROP PROCEDURE IF EXISTS sp_register_user;
+DELIMITER //
+
+CREATE PROCEDURE sp_login_user(
+    IN p_email VARCHAR(100)
+)
+BEGIN
+    SELECT 
+        user_id,
+        full_name,
+        email,
+        user_role,
+        password_hash
+    FROM user
+    WHERE email = p_email
+    AND user_status = 'Active';
+END //
+
+CREATE PROCEDURE sp_get_user_by_id(
+    IN p_user_id INT
+)
+BEGIN
+    SELECT
+        user_id,
+        full_name,
+        email,
+        user_role,
+        user_status,
+        created_at
+    FROM user
+    WHERE user_id = p_user_id;
+END //
+
+CREATE PROCEDURE sp_register_user(
+    IN p_full_name VARCHAR(100),
+    IN p_email VARCHAR(100),
+    IN p_user_role ENUM('Student','Instructor/Faculty','Admin'),
+    IN p_password_hash VARCHAR(255)
+)
+BEGIN
+    INSERT INTO user
+    (
+        full_name,
+        email,
+        user_role,
+        password_hash
+    )
+    VALUES
+    (
+        p_full_name,
+        p_email,
+        p_user_role,
+        p_password_hash
+    );
+END //
+DELIMITER ;

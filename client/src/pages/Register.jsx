@@ -8,7 +8,6 @@ import AuthLayout, { Field } from "../components/AuthLayout";
 const EMAIL_DOMAIN = "@cvsu.edu.ph";
 const INITIAL_VALUES = { fullName: "", email: "", password: "" };
 
-
 function validateField(name, value) {
   switch (name) {
     case "fullName": {
@@ -20,30 +19,30 @@ function validateField(name, value) {
         return "Letters, spaces, periods, apostrophes and hyphens only.";
       return "";
     }
-  
+
     case "email": {
       const v = value.trim().toLowerCase();
       if (!v) return "CvSU email address is required.";
       if (v.length > 100) return "Email must not exceed 100 characters.";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
         return "Enter a valid email address.";
-  }
+      }
       if (!/^[^\s@]+@cvsu\.edu\.ph$/.test(v)) {
         return `Must use a valid ${EMAIL_DOMAIN} email.`;
-  }
+      }
 
       return "";
-}
+    }
     case "password": {
       if (!value) return "Password is required.";
       if (value.length < 8) return "Password must be at least 8 characters.";
 
       // Check exact UTF-8 byte length for bycrypt's 72-byte limit
-      const byteLength = new TextEnconder().encode(value).length;
+      const byteLength = new Blob([value]).size;
       if (byteLength > 72) {
-        return "Password is too long."
+        return "Password must not exceed 72 bytes.";
       }
-      
+
       if (!/[A-Z]/.test(value)) return "Include at least one uppercase letter.";
       if (!/[a-z]/.test(value)) return "Include at least one lowercase letter.";
       if (!/\d/.test(value)) return "Include at least one number.";
@@ -71,15 +70,16 @@ export default function Register() {
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false); 
+  const [submitted, setSubmitted] = useState(false);
   const [alert, setAlert] = useState({ type: "", message: "" });
 
   const timerRef = useRef(null);
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
- 
   if (user && !submitted) {
-    return <Navigate to={user.user_role === "Admin" ? "/admin" : "/feed"} replace />;
+    return (
+      <Navigate to={user.user_role === "Admin" ? "/admin" : "/feed"} replace />
+    );
   }
 
   const clearAlert = () => setAlert({ type: "", message: "" });
@@ -88,7 +88,8 @@ export default function Register() {
     const { name, value } = e.target;
     setValues((prev) => ({ ...prev, [name]: value }));
     clearAlert();
-    if (touched[name]) setErrors((prev) => ({ ...prev, [name]: validateField(name, value) }));
+    if (touched[name])
+      setErrors((prev) => ({ ...prev, [name]: validateField(name, value) }));
   };
 
   const handleBlur = (e) => {
@@ -123,11 +124,17 @@ export default function Register() {
         type: "success",
         message: data.message || "Account created successfully! Redirecting…",
       });
-      timerRef.current = setTimeout(() => navigate("/feed", { replace: true }), 1200);
+      timerRef.current = setTimeout(
+        () => navigate("/feed", { replace: true }),
+        1200,
+      );
     } catch (err) {
       setSubmitted(false);
       if (err.response?.status === 409) {
-        setErrors((prev) => ({ ...prev, email: "This email is already registered." }));
+        setErrors((prev) => ({
+          ...prev,
+          email: "This email is already registered.",
+        }));
         setTouched((prev) => ({ ...prev, email: true }));
         setAlert({
           type: "error",
@@ -136,7 +143,10 @@ export default function Register() {
       } else {
         setAlert({
           type: "error",
-          message: getErrorMessage(err, "Unable to create your account. Please try again."),
+          message: getErrorMessage(
+            err,
+            "Unable to create your account. Please try again.",
+          ),
         });
       }
       setSubmitting(false);
@@ -179,7 +189,7 @@ export default function Register() {
           id="password"
           label="Create Password"
           type="password"
-          autoComplete="new-password" 
+          autoComplete="new-password"
           placeholder="Create password"
           value={values.password}
           onChange={handleChange}
@@ -199,7 +209,10 @@ export default function Register() {
 
       <p className="mt-5 text-center text-xs text-gray-500">
         Already have an account?{" "}
-        <Link to="/login" className="font-semibold text-blue-700 hover:underline">
+        <Link
+          to="/login"
+          className="font-semibold text-blue-700 hover:underline"
+        >
           Login here
         </Link>
       </p>
