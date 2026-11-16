@@ -12,7 +12,6 @@ const api = axios.create({
 export function getErrorMessage(err, fallback = "Something went wrong. Please try again.") {
   if (err?.response) {
     const data = err.response.data;
-   s
     return (
       data?.message ||
       data?.error ||
