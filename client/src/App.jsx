@@ -8,7 +8,7 @@ import Register from "./pages/Register";
 import Feed from "./pages/Feed";
 import Admin from "./pages/Admin";
 
-import Layout from "./components/layout/Layout";
+import Layout from "./components/Layout/Layout";
 
 export default function App() {
   return (
