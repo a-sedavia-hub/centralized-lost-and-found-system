@@ -25,7 +25,11 @@ const toCardItem = (row) => ({
   description: row.item_description || "",
   date: row.date_reported
     ? new Date(row.date_reported)
-        .toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+        .toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
         .toUpperCase()
     : "",
   actionLabel: row.item_type === "Found" ? "Claim / Inquire" : "View Details",
@@ -76,22 +80,33 @@ function Feed() {
         signal: controller.signal,
       })
       .then((res) => {
-        const rows = Array.isArray(res.data) ? res.data : res.data?.items ?? [];
-        setResult({ key: queryKey, items: rows.map(toCardItem), error: "" });
+        const rows = Array.isArray(res.data)
+          ? res.data
+          : (res.data?.items ?? []);
+        const formattedRows = rows.map((row) => ({
+          ...row,
+          actionLabel:
+            row.item_type === "Found" ? "Claim / Inquire" : "View Details",
+        }));
+        setResult({ key: queryKey, items: formattedRows, error: "" }); //Passing raw database rows
       })
       .catch((err) => {
         if (err.code === "ERR_CANCELED" || err.name === "CanceledError") return; // stale request
         setResult({
           key: queryKey,
           items: [],
-          error: getErrorMessage(err, "Unable to load items. Please try again."),
+          error: getErrorMessage(
+            err,
+            "Unable to load items. Please try again.",
+          ),
         });
       });
 
     return () => controller.abort();
   }, [queryKey, debouncedSearch, selectedStatus, selectedCategory]);
 
-  const hasFilters = searchTerm || selectedStatus !== "All" || selectedCategory !== "All";
+  const hasFilters =
+    searchTerm || selectedStatus !== "All" || selectedCategory !== "All";
 
   const clearFilters = () => {
     setSearchTerm("");
@@ -107,13 +122,10 @@ function Feed() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
-
       {/* Page Heading */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-brand">
-            Campus Item Feed
-          </h1>
+          <h1 className="text-2xl font-bold text-brand">Campus Item Feed</h1>
 
           <p className="mt-1 text-sm text-muted">
             Browse recently lost or found items across campus.
@@ -138,7 +150,6 @@ function Feed() {
         }}
         className="flex flex-col gap-3 sm:flex-row sm:items-center"
       >
-
         {/* Search Bar */}
         <input
           type="text"
@@ -158,7 +169,9 @@ function Feed() {
         >
           <option value="All">All Categories</option>
           {CATEGORIES.map((c) => (
-            <option key={c} value={c}>{c}</option>
+            <option key={c} value={c}>
+              {c}
+            </option>
           ))}
         </select>
 
@@ -183,7 +196,6 @@ function Feed() {
             Clear filters
           </button>
         )}
-
       </form>
 
       {/* Error from the server */}
@@ -197,40 +209,35 @@ function Feed() {
 
       {/* Result count */}
       <p className="text-sm text-muted" aria-live="polite">
-        {loading ? "Loading items…" : `${items.length} item${items.length === 1 ? "" : "s"} found`}
+        {loading
+          ? "Loading items…"
+          : `${items.length} item${items.length === 1 ? "" : "s"} found`}
       </p>
 
       {/* Item Cards */}
       {items.length > 0 ? (
-
         <div
           className={`grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3 ${loading ? "opacity-60" : ""}`}
           aria-busy={loading}
         >
-
           {items.map((item) => (
             <ItemCard
-              key={item.id}
+              key={item.item_id}
               item={item}
               onAction={handleItemAction}
             />
           ))}
-
         </div>
-
       ) : (
-        !loading && !error && (
-
+        !loading &&
+        !error && (
           <div className="rounded-lg border border-line bg-surface p-10 text-center">
-            <h2 className="font-semibold text-ink">
-              No items found
-            </h2>
+            <h2 className="font-semibold text-ink">No items found</h2>
 
             <p className="mt-2 text-sm text-muted">
               Try changing your search, category, or selected status.
             </p>
           </div>
-
         )
       )}
 
@@ -239,7 +246,6 @@ function Feed() {
         onClose={() => setShowReport(false)}
         onSuccess={() => setReloadKey((k) => k + 1)} // refresh the list after a new report
       />
-
     </div>
   );
 }
