@@ -1,7 +1,11 @@
 const express = require("express");
 const router = express.Router();
+const fs = require("fs");
 const db = require("../config/db"); //Path to db.js pool connection
 const bcrypt = require("bcryptjs");
+
+const uploadDir = path.join(__dirname, "..", "uploads");
+fs.mkdirSync(uploadDir, { recursive: true });
 
 // POST /api/auth/Register
 router.post("/register", async (req, res) => {
