@@ -37,11 +37,8 @@ router.post("/register", async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
     // Determine user role based on email domain (Default: student)
-<<<<<<< HEAD
     const allowedroles = ["Student", "Instructor/Faculty"];
-=======
     const allowedRoles = ["Student", "Instructor/Faculty"];
->>>>>>> a44935a (Fixed frontend feature and added database queries)
     const role = allowedRoles.includes(user_role) ? user_role : "Student";
 
     // Insert new user into the database
