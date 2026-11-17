@@ -70,4 +70,90 @@ router.post("/", isLoggedIn, upload.single("image"), async (req, res) => {
   }
 });
 //GET /api/items -> Gian
+router.get("/", isLoggedIn, async (req, res) => {
+  try {
+    // Get search and category from URL query parameters
+    const { search, category } = req.query;
+
+    // Prepare dynamic SQL conditions and values
+    const conditions = [];
+    const values = [];
+
+    // Search items by name
+    if (search !== undefined) {
+      if (typeof search !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Search must be a valid text value",
+        });
+      }
+
+      const searchTerm = search.trim();
+
+      if (searchTerm) {
+        conditions.push("item_name LIKE ?");
+        values.push(`%${searchTerm}%`);
+      }
+    }
+
+    // Filter items by category
+    if (category !== undefined) {
+      if (typeof category !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Category must be a valid text value",
+        });
+      }
+
+      const categoryFilter = category.trim();
+
+      if (categoryFilter) {
+        conditions.push("category = ?");
+        values.push(categoryFilter);
+      }
+    }
+
+    let sql = `
+      SELECT
+        item_id,
+        item_name,
+        category,
+        item_description,
+        item_type,
+        image_url,
+        item_location,
+        item_status,
+        date_reported,
+        reporter_id
+      FROM item
+    `;
+
+    // Add WHERE only when filters are provided
+    if (conditions.length > 0) {
+      sql += " WHERE " + conditions.join(" AND ");
+    }
+
+    // Show newest reported items first
+    sql += " ORDER BY date_reported DESC";
+
+    // Execute the query
+    const [items] = await db.query(sql, values);
+
+    // Return the results
+    res.status(200).json({
+      success: true,
+      count: items.length,
+      items: items,
+    });
+
+  } catch (err) {
+    console.error("Error fetching items:", err);
+
+    res.status(500).json({
+      success: false,
+      message: "Server error while fetching items",
+    });
+  }
+});
+
 module.exports = router;
