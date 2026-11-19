@@ -1,25 +1,47 @@
+import { useState } from "react";
+import { Outlet, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import Navbar from "./Navbar";
+import Sidebar from "./Sidebar";
+import Footer from "./Footer";
 
-import Navbar from './Navbar'
-import Sidebar from './Sidebar'
-import Footer from './Footer'
+function Layout({ children, showSidebar = false }) {
+  const { user, logout } = useAuth();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const navigate = useNavigate();
 
-function Layout({ children, showSidebar = true }) {
+  const isAdmin = user?.role?.toLowerCase() === "admin";
+  // Show sidebar only if user is an admin (and if adminOnlySidebar is true, restrict to admin routes)
+  const shouldShowSidebar = showSidebar && isAdmin;
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar />
+    <div className="flex min-h-screen flex-col bg-page">
+      <Navbar
+        user={user}
+        onLogout={handleLogout}
+        onToggleSidebar={
+          shouldShowSidebar ? () => setSidebarOpen((prev) => !prev) : undefined
+        }
+      />
 
       <div className="flex flex-1">
-        {showSidebar && <Sidebar />}
+        {shouldShowSidebar && (
+          <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+        )}
 
-        <main className="flex-1 p-6">
-          {children}
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+          {children || <Outlet />}
         </main>
       </div>
 
       <Footer />
     </div>
-  )
-}       
+  );
+}
 
-export default Layout
-
+export default Layout;

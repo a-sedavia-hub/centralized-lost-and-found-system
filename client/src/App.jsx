@@ -1,4 +1,3 @@
-
 import "./App.css";
 
 import { Routes, Route, Navigate } from "react-router-dom";
@@ -24,7 +23,7 @@ export default function App() {
       <Route
         path="/feed"
         element={
-          <Layout showSidebar={true}>
+          <Layout showSidebar={false}>
             <Feed />
           </Layout>
         }
@@ -40,10 +39,7 @@ export default function App() {
       />
 
       {/* 404 Page */}
-      <Route
-        path="*"
-        element={<h1>404 - Page Not Found</h1>}
-      />
+      <Route path="*" element={<h1>404 - Page Not Found</h1>} />
     </Routes>
   );
 }
