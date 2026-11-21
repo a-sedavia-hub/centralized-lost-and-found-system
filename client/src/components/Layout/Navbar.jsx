@@ -16,7 +16,7 @@ function Navbar() {
 
           <div>
             <h1 className="text-base font-bold leading-tight">
-              CvSU Bacoor
+              CAMPUS
             </h1>
             <p className="text-xs text-white/80">
               Lost and Found Portal

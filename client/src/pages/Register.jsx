@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../services/api";
 import Alert from "../components/Alert";
-import AuthLayout, { Field } from "../components/AuthLayout";
+import AuthLayout, { Field } from "../components/Authlayout";
 
 const EMAIL_DOMAIN = "@cvsu.edu.ph";
 const INITIAL_VALUES = { fullName: "", email: "", password: "" };
@@ -184,7 +184,7 @@ export default function Register() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-md bg-blue-800 py-2 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-md bg-blue-800 py-2 text-sm font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? "Creating account…" : "Create Account"}
         </button>

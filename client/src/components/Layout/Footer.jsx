@@ -6,7 +6,7 @@ function Footer() {
 
         {/* Copyright */}
         <p className="text-center text-xs text-muted sm:text-left">
-          © {new Date().getFullYear()} CvSU Bacoor Campus
+          © {new Date().getFullYear()} CAMPUS Campus
         </p>
 
         {/* System Information */}

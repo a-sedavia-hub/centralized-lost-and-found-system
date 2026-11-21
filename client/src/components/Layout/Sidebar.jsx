@@ -46,7 +46,7 @@ function Sidebar() {
       {/* Sidebar Footer */}
       <div className="border-t border-line px-6 py-4">
         <p className="text-xs text-muted">
-          CvSU Bacoor Lost and Found
+          CAMPUS Lost and Found
         </p>
       </div>
 
