@@ -1,5 +1,8 @@
 const express = require("express");
 const router = express.Router();
+const db = require("../config/db");
+const { isLoggedIn } = require("../middleware/authMiddleware");
 
-// wwek 1 palang 
+// POST /api/claims - Submit a claim with secret proof ~ Gian
+
 module.exports = router;
