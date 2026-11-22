@@ -10,7 +10,14 @@ const isLoggedIn = (req, res, next) => {
 
 // Check if the logged-in user is an Admin Role
 const isAdmin = (req, res, next) => {
-  if (req.session && req.session.user_role === "Admin") {
+  if (!req.session || !req.session.user_id) {
+    return res
+      .status(401)
+      .json({ message: "Unauthorized: Please log in first" });
+  }
+
+  const role = String(req.session.user_role || "").toLowerCase();
+  if (role === "admin") {
     return next(); // User is an Admin, proceed to the route
   }
   return res.status(403).json({ message: "Forbidden: Admin access required" });
