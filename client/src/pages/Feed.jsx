@@ -5,9 +5,9 @@ import ItemCard from "../components/ItemCard";
 import ReportModal from "../components/ReportModal";
 import { CATEGORIES } from "../constants/Categories";
 
-const DEBOUNCE_MS = 300; // wait for the user to stop typing before calling the API
+const DEBOUNCE_MS = 300; 
 
-// Uploaded images are served by the backend, e.g. image_url = "/uploads/abc.jpg"
+
 const API_ORIGIN = (api.defaults?.baseURL || "").replace(/\/api\/?$/, "");
 const imageSrc = (url) => {
   if (!url) return null;
@@ -15,7 +15,7 @@ const imageSrc = (url) => {
   return `${API_ORIGIN}${url.startsWith("/") ? url : `/${url}`}`;
 };
 
-// Convert one database row into the shape ItemCard already expects
+
 const toCardItem = (row) => ({
   id: row.item_id,
   name: row.item_name,
@@ -39,14 +39,13 @@ const toCardItem = (row) => ({
 function Feed() {
   // Search and filter states
   const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState(""); // what is actually sent to the API
+  const [debouncedSearch, setDebouncedSearch] = useState(""); 
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [selectedCategory, setSelectedCategory] = useState("All");
 
-  // Data state (items come from the backend)
-  const [reloadKey, setReloadKey] = useState(0); // bump to refetch (e.g. after a new report)
-  // `key` records which filters the stored result belongs to.
-  // While it differs from the current filters, a request is still in flight (= loading).
+
+  const [reloadKey, setReloadKey] = useState(0);
+ 
   const [result, setResult] = useState({ key: null, items: [], error: "" });
   const queryKey = JSON.stringify([
     debouncedSearch.trim(),
@@ -57,10 +56,10 @@ function Feed() {
   const loading = result.key !== queryKey;
   const { items, error } = result;
 
-  // Report modal
+
   const [showReport, setShowReport] = useState(false);
 
-  // Debounce the search box: update debouncedSearch 300ms after the last keystroke
+  
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchTerm), DEBOUNCE_MS);
     return () => clearTimeout(timer);

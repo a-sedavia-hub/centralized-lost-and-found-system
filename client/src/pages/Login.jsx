@@ -79,7 +79,7 @@ export default function Login() {
           label="Email"
           type="email"
           autoComplete="email"
-          placeholder="name@cvsu.edu.ph"
+          placeholder="Email"
           value={form.email}
           onChange={handleFieldChange("email")}
         />
@@ -116,7 +116,7 @@ export default function Login() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-md bg-brand py-2 text-sm font-semibold text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-md bg-blue-800 py-2 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? "Logging in..." : "Login"}
         </button>
@@ -126,7 +126,7 @@ export default function Login() {
         Don't have an account?{" "}
         <Link
           to="/register"
-          className="font-semibold text-brand hover:underline"
+          className="font-semibold text-blue-700 hover:underline"
         >
           Register here
         </Link>

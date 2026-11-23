@@ -5,7 +5,7 @@ import { getErrorMessage } from "../services/api";
 import Alert from "../components/Alert";
 import AuthLayout, { Field } from "../components/AuthLayout";
 
-const EMAIL_DOMAIN = "@cvsu.edu.ph";
+const EMAIL_DOMAIN = "@gmail.com";
 const INITIAL_VALUES = { fullName: "", email: "", password: "" };
 
 function validateField(name, value) {
@@ -22,12 +22,12 @@ function validateField(name, value) {
 
     case "email": {
       const v = value.trim().toLowerCase();
-      if (!v) return "CvSU email address is required.";
+      if (!v) return "Email address is required.";
       if (v.length > 100) return "Email must not exceed 100 characters.";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
         return "Enter a valid email address.";
       }
-      if (!/^[^\s@]+@cvsu\.edu\.ph$/.test(v)) {
+      if (!/^[^\s@]+@gmail\.com$/.test(v)) {
         return `Must use a valid ${EMAIL_DOMAIN} email.`;
       }
 
@@ -37,7 +37,7 @@ function validateField(name, value) {
       if (!value) return "Password is required.";
       if (value.length < 8) return "Password must be at least 8 characters.";
 
-      // Check exact UTF-8 byte length for bycrypt's 72-byte limit
+      
       const byteLength = new Blob([value]).size;
       if (byteLength > 72) {
         return "Password must not exceed 72 bytes.";
@@ -174,15 +174,15 @@ export default function Register() {
 
         <Field
           id="email"
-          label="CvSU Email Address"
+          label="Email Address"
           type="email"
           autoComplete="email"
-          placeholder="name@cvsu.edu.ph"
+          placeholder="Email"
           value={values.email}
           onChange={handleChange}
           onBlur={handleBlur}
           error={showError("email")}
-          hint="Must use a valid @cvsu.edu.ph email."
+          hint="Must use a valid Gmail account."
         />
 
         <Field

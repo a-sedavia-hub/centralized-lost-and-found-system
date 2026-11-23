@@ -1,14 +1,34 @@
+import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
+import { getPendingClaimsCount } from "../../services/adminApi";
 
 const DEFAULT_ADMIN_ITEMS = [
   { name: "Dashboard", path: "/admin" },
-  { name: "Lost Items", path: "/admin/lost-items" },
-  { name: "Found Items", path: "/admin/found-items" },
-  { name: "User Management", path: "/admin/users" },
-  { name: "Reports", path: "/admin/reports" },
+  { name: "Manage Items", path: "/admin/items" },
+  { name: "Claim Requests", path: "/admin/claims", showPendingBadge: true },
 ];
 
 function Sidebar({ items = DEFAULT_ADMIN_ITEMS, isOpen = false, onClose }) {
+  const [pendingClaims, setPendingClaims] = useState(0);
+
+  // Load the pending count once, and again whenever a claim is approved/rejected.
+  useEffect(() => {
+    let cancelled = false;
+    const load = () =>
+      getPendingClaimsCount()
+        .then((n) => {
+          if (!cancelled) setPendingClaims(n);
+        })
+        .catch(() => {});
+
+    load();
+    window.addEventListener("claims:changed", load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("claims:changed", load);
+    };
+  }, []);
+
   return (
     <>
       {/* Mobile backdrop */}
@@ -56,14 +76,28 @@ function Sidebar({ items = DEFAULT_ADMIN_ITEMS, isOpen = false, onClose }) {
               end={item.path === "/admin"}
               onClick={onClose}
               className={({ isActive }) =>
-                `block rounded-md px-4 py-3 text-sm font-medium transition ${
+                `flex items-center justify-between rounded-md px-4 py-3 text-sm font-medium transition ${
                   isActive
                     ? "bg-brand text-white"
                     : "text-ink hover:bg-brand-light hover:text-brand"
                 }`
               }
             >
-              {item.name}
+              {({ isActive }) => (
+                <>
+                  <span>{item.name}</span>
+                  {item.showPendingBadge && pendingClaims > 0 && (
+                    <span
+                      className={`min-w-5 rounded-full px-1.5 text-center text-xs font-bold leading-5 ${
+                        isActive ? "bg-white text-brand" : "bg-brand text-white"
+                      }`}
+                      aria-label={`${pendingClaims} pending claims`}
+                    >
+                      {pendingClaims}
+                    </span>
+                  )}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
