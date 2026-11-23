@@ -44,14 +44,21 @@ router.post("/", isLoggedIn, async (req, res) => {
 
     // 5. Check if the item exists and is unclaimed
     const [items] = await db.query(
-      "SELECT item_id, item_status, item_type FROM item WHERE item_id = ?",
-      [item_id],
+      "SELECT item_id, item_status, item_type, reporter_id FROM item WHERE item_id = ?",
+      [parsedItemId],
     );
 
     if (items.length === 0) {
       return res.status(404).json({
         success: false,
         message: "Item not found",
+      });
+    }
+
+    if (items[0].reporter_id === claimant_id) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot claim your own reported item",
       });
     }
 
@@ -69,7 +76,7 @@ router.post("/", isLoggedIn, async (req, res) => {
       AND claimant_id = ?
       AND claim_status = 'Pending'
       LIMIT 1`,
-      [item_id, claimant_id],
+      [parsedItemId, claimant_id],
     );
 
     if (existingClaims.length > 0) {
@@ -83,7 +90,7 @@ router.post("/", isLoggedIn, async (req, res) => {
       `INSERT INTO claim
         (claimant_id, item_id, proof_details)
        VALUES (?, ?, ?)`,
-      [claimant_id, item_id, proof],
+      [claimant_id, parsedItemId, proof],
     );
 
     // 7. Return successful response

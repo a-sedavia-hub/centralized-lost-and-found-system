@@ -37,7 +37,6 @@ function validateField(name, value) {
       if (!value) return "Password is required.";
       if (value.length < 8) return "Password must be at least 8 characters.";
 
-      
       const byteLength = new Blob([value]).size;
       if (byteLength > 72) {
         return "Password must not exceed 72 bytes.";

@@ -14,12 +14,12 @@ router.post("/register", async (req, res) => {
       .json({ message: "Please provide full name, email, and password" });
   }
 
-  // Validate @cvsu.edu.ph email domain
+  // Validate @gmail.com email domain
   const normalizedEmail = email.trim().toLowerCase();
-  if (!normalizedEmail.endsWith("@cvsu.edu.ph")) {
+  if (!normalizedEmail.endsWith("@gmail.com")) {
     return res
       .status(400)
-      .json({ message: "Email must be a @cvsu.edu.ph email" });
+      .json({ message: "Email must be a @gmail.com email" });
   }
 
   try {

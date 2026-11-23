@@ -44,11 +44,24 @@ export default function Login() {
     setAlert(EMPTY_ALERT);
 
     try {
-      await login({
-        email: form.email,
+      const payload = await login({
+        email: form.email.trim().toLowerCase(),
         password: form.password,
         rememberMe: form.rememberMe,
       });
+
+      const loggedInUser =
+        payload?.user ||
+        payload?.data?.user ||
+        (payload?.id || payload?.email || payload?.full_name || payload?.name
+          ? payload
+          : null);
+
+      const role = String(
+        loggedInUser?.user_role ?? loggedInUser?.role ?? "",
+      ).toLowerCase();
+
+      const targetPath = role === "admin" ? "/admin" : "/feed";
 
       setAlert({
         type: "success",
@@ -56,7 +69,7 @@ export default function Login() {
       });
 
       redirectTimerRef.current = setTimeout(() => {
-        navigate("/feed", { replace: true });
+        navigate(targetPath, { replace: true });
       }, 800);
     } catch (error) {
       setAlert({
@@ -79,7 +92,7 @@ export default function Login() {
           label="Email"
           type="email"
           autoComplete="email"
-          placeholder="Email"
+          placeholder="Enter your Gmail"
           value={form.email}
           onChange={handleFieldChange("email")}
         />

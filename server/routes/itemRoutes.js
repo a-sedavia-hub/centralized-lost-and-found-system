@@ -72,8 +72,9 @@ router.post("/", isLoggedIn, upload.single("image"), async (req, res) => {
 //GET /api/items -> Gian
 router.get("/", isLoggedIn, async (req, res) => {
   try {
-    // Get search and category from URL query parameters
-    const { search, category } = req.query;
+    // Get search, category, and type (or status fallback) from URL query parameters
+    const { search, category, type, status } = req.query;
+    const itemTypeParam = type ?? status;
 
     // Prepare dynamic SQL conditions and values
     const conditions = [];
@@ -107,9 +108,25 @@ router.get("/", isLoggedIn, async (req, res) => {
 
       const categoryFilter = category.trim();
 
-      if (categoryFilter) {
+      if (categoryFilter && categoryFilter.toLowerCase() !== "all") {
         conditions.push("category = ?");
         values.push(categoryFilter);
+      }
+    }
+
+    if (itemTypeParam !== undefined) {
+      if (typeof itemTypeParam !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Type must be a valid text value",
+        });
+      }
+
+      const typeFilter = itemTypeParam.trim();
+
+      if (typeFilter && typeFilter.toLowerCase() !== "all") {
+        conditions.push("item_type = ?");
+        values.push(typeFilter);
       }
     }
 
@@ -145,7 +162,6 @@ router.get("/", isLoggedIn, async (req, res) => {
       count: items.length,
       items: items,
     });
-
   } catch (err) {
     console.error("Error fetching items:", err);
 
