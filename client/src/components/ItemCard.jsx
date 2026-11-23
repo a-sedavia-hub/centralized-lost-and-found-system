@@ -1,5 +1,5 @@
 function ItemCard({ item, onAction }) {
-  // Construct full image URL from backend static folder (/uploads/...)
+
   const imageUrl = item.image_url
     ? `http://localhost:5000${item.image_url}`
     : null;

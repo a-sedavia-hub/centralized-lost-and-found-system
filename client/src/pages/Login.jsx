@@ -79,7 +79,7 @@ export default function Login() {
           label="Email"
           type="email"
           autoComplete="email"
-          placeholder="name@cvsu.edu.ph"
+          placeholder="Email"
           value={form.email}
           onChange={handleFieldChange("email")}
         />
