@@ -10,11 +10,12 @@ router.post("/", isLoggedIn, async (req, res) => {
     const { item_id, proof_details } = req.body;
 
     // 2. Validate item_id
-    if (
-      typeof item_id !== "number" ||
-      !Number.isSafeInteger(item_id) ||
-      item_id <= 0
-    ) {
+    const parsedItemId =
+      typeof item_id === "number" ||
+      (typeof item_id === "string" && item_id.trim() !== "")
+        ? Number(item_id)
+        : NaN;
+    if (!Number.isSafeInteger(parsedItemId) || parsedItemId <= 0) {
       return res.status(400).json({
         success: false,
         message: "A valid item_id is required",
@@ -22,10 +23,7 @@ router.post("/", isLoggedIn, async (req, res) => {
     }
 
     // 3. Validate proof_details
-    if (
-      typeof proof_details !== "string" ||
-      !proof_details.trim()
-    ) {
+    if (typeof proof_details !== "string" || !proof_details.trim()) {
       return res.status(400).json({
         success: false,
         message: "Proof details are required",
@@ -47,7 +45,7 @@ router.post("/", isLoggedIn, async (req, res) => {
     // 5. Check if the item exists and is unclaimed
     const [items] = await db.query(
       "SELECT item_id, item_status, item_type FROM item WHERE item_id = ?",
-      [item_id]
+      [item_id],
     );
 
     if (items.length === 0) {
@@ -71,7 +69,7 @@ router.post("/", isLoggedIn, async (req, res) => {
       AND claimant_id = ?
       AND claim_status = 'Pending'
       LIMIT 1`,
-      [item_id, claimant_id]
+      [item_id, claimant_id],
     );
 
     if (existingClaims.length > 0) {
@@ -85,7 +83,7 @@ router.post("/", isLoggedIn, async (req, res) => {
       `INSERT INTO claim
         (claimant_id, item_id, proof_details)
        VALUES (?, ?, ?)`,
-      [claimant_id, item_id, proof]
+      [claimant_id, item_id, proof],
     );
 
     // 7. Return successful response
@@ -94,7 +92,6 @@ router.post("/", isLoggedIn, async (req, res) => {
       message: "Claim submitted successfully. Waiting for admin approval.",
       claim_id: result.insertId,
     });
-
   } catch (err) {
     console.error("Error submitting claim:", err);
 

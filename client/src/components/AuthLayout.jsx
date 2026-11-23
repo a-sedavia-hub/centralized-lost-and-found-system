@@ -1,4 +1,5 @@
 import { Outlet } from "react-router-dom";
+import BrandMark from "./BrandMark";
 
 export function Field({
   id,
@@ -56,20 +57,25 @@ export function Field({
 }
 
 export default function AuthLayout({
+  title,
   children,
   subtitle = "Lost & Found Portal",
 }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-page px-4 py-8">
       <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-md">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-brand">
-            <span className="text-2xl text-white">🎓</span>
-          </div>
+        <div className="mb-6 flex flex-col items-center text-center">
+          <BrandMark
+            className="flex-col gap-2"
+            imgClassName="h-14 w-14 object-contain"
+            textClassName="text-xl font-bold text-ink"
+          />
 
-          <h1 className="text-xl font-bold text-ink">CAMPUS</h1>
+          {title && (
+            <h1 className="mt-2 text-base font-semibold text-ink">{title}</h1>
+          )}
 
-          <p className="mt-1 text-xs text-muted">{subtitle}</p>
+          {subtitle && <p className="mt-1 text-xs text-muted">{subtitle}</p>}
         </div>
 
         {children || <Outlet />}
