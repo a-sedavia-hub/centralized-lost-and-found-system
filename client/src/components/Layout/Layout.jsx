@@ -30,7 +30,9 @@ function Layout({ children, showSidebar = false }) {
         }
       />
 
-      <div className="flex flex-1">
+      <div
+        className={`flex flex-1 flex-col ${shouldShowSidebar ? "pl-64" : ""}`}
+      >
         {shouldShowSidebar && (
           <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         )}
@@ -40,7 +42,7 @@ function Layout({ children, showSidebar = false }) {
         </main>
       </div>
 
-      <Footer />
+      {!shouldShowSidebar && <Footer />}
     </div>
   );
 }

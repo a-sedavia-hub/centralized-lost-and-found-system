@@ -2,12 +2,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getErrorMessage } from "../services/api";
 import ReportModal from "../components/ReportModal";
-import { getItems, deleteItem, getPendingClaimsCount } from "../services/adminApi";
+import {
+  getItems,
+  deleteItem,
+  getPendingClaimsCount,
+} from "../services/adminApi";
 import StatusBadge from "../components/StatusBadge";
 import formatDate from "../utils/formatDate";
 
 const PAGE_SIZE = 5;
-const STATUSES = ["Found", "Lost", "Claimed"];
+const STATUSES = ["Unclaimed", "Claimed", "Found", "Lost"];
 
 const btnSecondary =
   "rounded-md border border-line px-3 py-2 text-sm font-medium text-ink transition hover:bg-brand-light hover:text-brand";
@@ -29,7 +33,10 @@ export default function AdminDashboard() {
 
   const loadData = useCallback(async () => {
     try {
-      const [list, pending] = await Promise.all([getItems(), getPendingClaimsCount()]);
+      const [list, pending] = await Promise.all([
+        getItems(),
+        getPendingClaimsCount(),
+      ]);
       setItems(list);
       setPendingClaims(pending);
     } catch (err) {
@@ -45,8 +52,14 @@ export default function AdminDashboard() {
 
   const stats = [
     { label: "Total Items Listed", value: items.length },
-    { label: "Found Items", value: items.filter((i) => i.status === "Found").length },
-    { label: "Active Lost Reports", value: items.filter((i) => i.status === "Lost").length },
+    {
+      label: "Found Items",
+      value: items.filter((i) => i.type === "Found").length,
+    },
+    {
+      label: "Active Lost Reports",
+      value: items.filter((i) => i.type === "Lost").length,
+    },
     { label: "Pending Claims", value: pendingClaims },
   ];
 
@@ -54,8 +67,18 @@ export default function AdminDashboard() {
     const q = applied.search.trim().toLowerCase();
     return items.filter(
       (i) =>
-        (!applied.status || i.status === applied.status) &&
-        (!q || [i.name, i.detail, i.reportedBy, i.code].some((v) => v?.toLowerCase().includes(q)))
+        (!applied.status ||
+          i.status === applied.status ||
+          i.type === applied.status) &&
+        (!q ||
+          [
+            i.name,
+            i.detail,
+            i.reportedBy,
+            i.type,
+            i.status,
+            i.code ?? `#ITM-${i.id}`,
+          ].some((v) => v?.toLowerCase().includes(q))),
     );
   }, [items, applied]);
 
@@ -70,11 +93,27 @@ export default function AdminDashboard() {
   };
 
   const exportCsv = () => {
-    const header = ["ID", "Item", "Category", "Location", "Status", "Reported By", "Date"];
+    const header = [
+      "ID",
+      "Item",
+      "Category",
+      "Location",
+      "Status",
+      "Reported By",
+      "Date",
+    ];
     const lines = filtered.map((r) =>
-      [r.code, r.name, r.category, r.location, r.status, r.reportedBy, formatDate(r.date)]
+      [
+        r.code,
+        r.name,
+        r.category,
+        r.location,
+        r.status,
+        r.reportedBy,
+        formatDate(r.date),
+      ]
         .map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`)
-        .join(",")
+        .join(","),
     );
     const blob = new Blob([[header.join(","), ...lines].join("\n")], {
       type: "text/csv;charset=utf-8;",
@@ -88,7 +127,8 @@ export default function AdminDashboard() {
   };
 
   const handleDelete = async (item) => {
-    if (!window.confirm(`Delete "${item.name}"? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete "${item.name}"? This cannot be undone.`))
+      return;
     try {
       await deleteItem(item.id);
       setItems((prev) => prev.filter((i) => i.id !== item.id));
@@ -111,7 +151,10 @@ export default function AdminDashboard() {
       </div>
 
       {error && (
-        <p role="alert" className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p
+          role="alert"
+          className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
           {error}
         </p>
       )}
@@ -119,9 +162,14 @@ export default function AdminDashboard() {
       {/* Stat cards */}
       <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-lg border border-line bg-surface p-4">
+          <div
+            key={s.label}
+            className="rounded-lg border border-line bg-surface p-4"
+          >
             <p className="text-sm text-muted">{s.label}</p>
-            <p className="mt-2 text-3xl font-bold text-ink">{loading ? "…" : s.value}</p>
+            <p className="mt-2 text-3xl font-bold text-ink">
+              {loading ? "…" : s.value}
+            </p>
           </div>
         ))}
       </section>
@@ -170,7 +218,16 @@ export default function AdminDashboard() {
           <table className="w-full min-w-[46rem] text-left text-sm">
             <thead className="border-b border-line text-xs uppercase text-muted">
               <tr>
-                {["ID", "Item name", "Category / Location", "Status", "Reported by", "Date", "Actions"].map((h) => (
+                {[
+                  "ID",
+                  "Item name",
+                  "Category / Location",
+                  "Type",
+                  "Status",
+                  "Reported by",
+                  "Date",
+                  "Actions",
+                ].map((h) => (
                   <th key={h} className="px-4 py-3 font-semibold">
                     {h}
                   </th>
@@ -180,21 +237,26 @@ export default function AdminDashboard() {
             <tbody>
               {loading && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-muted">
+                  <td colSpan={8} className="px-4 py-8 text-center text-muted">
                     Loading records…
                   </td>
                 </tr>
               )}
               {!loading && rows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-muted">
+                  <td colSpan={8} className="px-4 py-8 text-center text-muted">
                     No records match. Clear the search or choose another status.
                   </td>
                 </tr>
               )}
               {rows.map((r) => (
-                <tr key={r.id} className="border-b border-line last:border-b-0 align-top">
-                  <td className="px-4 py-3 font-semibold text-ink">{r.code}</td>
+                <tr
+                  key={r.id}
+                  className="border-b border-line last:border-b-0 align-top"
+                >
+                  <td className="px-4 py-3 font-semibold text-ink">
+                    {r.code ?? `ITM-${r.id}`}
+                  </td>
                   <td className="px-4 py-3">
                     <p className="font-medium text-ink">{r.name}</p>
                     <p className="text-xs text-muted">{r.detail}</p>
@@ -204,15 +266,38 @@ export default function AdminDashboard() {
                     <p className="text-xs text-muted">{r.location}</p>
                   </td>
                   <td className="px-4 py-3">
+                    {r.type ? (
+                      <span
+                        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          r.type === "Found"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {r.type}
+                      </span>
+                    ) : (
+                      "-"
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
                     <StatusBadge status={r.status} />
                   </td>
                   <td className="px-4 py-3 text-ink">{r.reportedBy}</td>
                   <td className="px-4 py-3 text-ink">{formatDate(r.date)}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">
-                      <button type="button" className={btnSmall}>Edit</button>
-                      <button type="button" className={btnSmall}>View</button>
-                      <button type="button" onClick={() => handleDelete(r)} className={btnSmall}>
+                      <button type="button" className={btnSmall}>
+                        Edit
+                      </button>
+                      <button type="button" className={btnSmall}>
+                        View
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(r)}
+                        className={btnSmall}
+                      >
                         Delete
                       </button>
                     </div>
@@ -226,8 +311,8 @@ export default function AdminDashboard() {
         {/* Pagination */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm text-muted">
           <p>
-            Showing {filtered.length === 0 ? 0 : start + 1} to {start + rows.length} of{" "}
-            {filtered.length} entries
+            Showing {filtered.length === 0 ? 0 : start + 1} to{" "}
+            {start + rows.length} of {filtered.length} entries
           </p>
           <div className="flex items-center gap-1">
             <button
