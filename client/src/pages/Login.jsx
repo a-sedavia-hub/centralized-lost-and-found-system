@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Alert from "../components/Alert";
 import AuthLayout, { Field } from "../components/AuthLayout";
 import { useAuth } from "../context/AuthContext";
@@ -8,15 +8,26 @@ import { getErrorMessage } from "../services/api";
 const EMPTY_ALERT = { type: "", message: "" };
 
 export default function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Coming from the Register page: show a notice and pre-fill the email
+  const justRegistered = Boolean(location.state?.registered);
   const [form, setForm] = useState({
-    email: "",
+    email: location.state?.email || "",
     password: "",
     rememberMe: false,
   });
-  const [alert, setAlert] = useState(EMPTY_ALERT);
+  const [alert, setAlert] = useState(
+    justRegistered
+      ? {
+          type: "success",
+          message: "Account created! Please log in with your new account.",
+        }
+      : EMPTY_ALERT,
+  );
 
   const { login, loading } = useAuth();
-  const navigate = useNavigate();
   const redirectTimerRef = useRef(null);
 
   useEffect(() => {
