@@ -10,6 +10,7 @@ import ManageItems from "./pages/ManageItems";
 import ClaimRequests from "./pages/ClaimRequests";
 
 import Layout from "./components/Layout/Layout";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 export default function App() {
   return (
@@ -21,17 +22,27 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
-      {/* Main Application Pages */}
+      {/* Main Application Pages (must be logged in) */}
       <Route
         path="/feed"
         element={
-          <Layout showSidebar={false}>
-            <Feed />
-          </Layout>
+          <ProtectedRoute>
+            <Layout showSidebar={false}>
+              <Feed />
+            </Layout>
+          </ProtectedRoute>
         }
       />
 
-      <Route path="/admin" element={<Layout showSidebar={true} />}>
+      {/* Admin pages (Admin role only) */}
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute adminOnly>
+            <Layout showSidebar={true} />
+          </ProtectedRoute>
+        }
+      >
         <Route index element={<AdminDashboard />} />
         <Route path="items" element={<ManageItems />} />
         <Route path="claims" element={<ClaimRequests />} />
