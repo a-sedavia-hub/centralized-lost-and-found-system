@@ -5,7 +5,7 @@ import { getErrorMessage } from "../services/api";
 import Alert from "../components/Alert";
 import AuthLayout, { Field } from "../components/AuthLayout";
 
-const EMAIL_DOMAIN = "@gmail.com";
+const EMAIL_DOMAIN = "@gmail.com"; // must match the rule in server/routes/authRoutes.js
 const INITIAL_VALUES = { fullName: "", email: "", password: "" };
 
 function validateField(name, value) {
@@ -27,7 +27,7 @@ function validateField(name, value) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
         return "Enter a valid email address.";
       }
-      if (!/^[^\s@]+@gmail\.com$/.test(v)) {
+      if (!v.endsWith(EMAIL_DOMAIN)) {
         return `Must use a valid ${EMAIL_DOMAIN} email.`;
       }
 
@@ -37,7 +37,6 @@ function validateField(name, value) {
       if (!value) return "Password is required.";
       if (value.length < 8) return "Password must be at least 8 characters.";
 
-      
       const byteLength = new Blob([value]).size;
       if (byteLength > 72) {
         return "Password must not exceed 72 bytes.";
@@ -63,7 +62,7 @@ function validateAll(values) {
 }
 
 export default function Register() {
-  const { user, register } = useAuth();
+  const { user, register, login } = useAuth();
   const navigate = useNavigate();
 
   const [values, setValues] = useState(INITIAL_VALUES);
@@ -115,14 +114,37 @@ export default function Register() {
     try {
       setSubmitting(true);
       setSubmitted(true);
-      const data = await register({
+      const email = values.email.trim().toLowerCase();
+      await register({
         full_name: values.fullName.trim(),
-        email: values.email.trim().toLowerCase(),
+        email,
         password: values.password,
       });
+
+      // The backend does not start a session when you register,
+      // so log in with the same details to go straight to the feed
+      try {
+        await login({ email, password: values.password });
+      } catch {
+        // Account was created but the automatic login failed: let the user log in by hand
+        setAlert({
+          type: "success",
+          message: "Account created! Please log in to continue.",
+        });
+        timerRef.current = setTimeout(
+          () =>
+            navigate("/login", {
+              replace: true,
+              state: { registered: true, email },
+            }),
+          1200,
+        );
+        return;
+      }
+
       setAlert({
         type: "success",
-        message: data.message || "Account created successfully! Redirecting…",
+        message: "Account created successfully! Taking you to the feed…",
       });
       timerRef.current = setTimeout(
         () => navigate("/feed", { replace: true }),
@@ -182,7 +204,7 @@ export default function Register() {
           onChange={handleChange}
           onBlur={handleBlur}
           error={showError("email")}
-          hint="Must use a valid Gmail account."
+          hint="Must use a valid @cvsu.edu.ph email."
         />
 
         <Field
