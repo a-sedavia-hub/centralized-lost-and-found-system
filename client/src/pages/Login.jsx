@@ -72,7 +72,20 @@ export default function Login() {
         loggedInUser?.user_role ?? loggedInUser?.role ?? "",
       ).toLowerCase();
 
-      const targetPath = role === "admin" ? "/admin" : "/feed";
+      const fromLocation = location.state?.from;
+      const fromPath = fromLocation?.pathname;
+
+      const canRedirectToFrom =
+        fromPath &&
+        fromPath !== "/login" &&
+        fromPath !== "/register" &&
+        (!fromPath.startsWith("/admin") || role === "admin");
+
+      const targetPath = canRedirectToFrom
+        ? `${fromPath}${fromLocation?.search || ""}`
+        : role === "admin"
+          ? "/admin"
+          : "/feed";
 
       setAlert({
         type: "success",
