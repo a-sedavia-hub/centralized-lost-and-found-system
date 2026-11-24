@@ -1,4 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
+import BrandMark from "../BrandMark";
 
 const DEFAULT_LINKS = [{ label: "Home", to: "/feed", end: true }];
 
@@ -38,13 +39,13 @@ function Navbar({
       >
         {/* Brand / Logo */}
         <Link to="/feed" className="flex items-center gap-3 text-white">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white font-bold text-brand">
-            CvSU
-          </div>
-
+          <BrandMark
+            name={false}
+            imgClassName="h-10 w-10 rounded-full bg-white p-1 object-contain"
+          />
           <div>
             <h1 className="text-base font-bold leading-tight text-white">
-              CvSU Bacoor
+              DREI
             </h1>
             <p className="text-xs text-white/80">Lost and Found Portal</p>
           </div>

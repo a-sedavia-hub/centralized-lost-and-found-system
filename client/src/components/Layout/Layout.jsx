@@ -10,7 +10,8 @@ function Layout({ children, showSidebar = false }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const navigate = useNavigate();
 
-  const isAdmin = user?.role?.toLowerCase() === "admin";
+  const roleValue = user?.user_role ?? user?.role ?? "";
+  const isAdmin = roleValue.toLowerCase() === "admin";
   // Show sidebar only if user is an admin (and if adminOnlySidebar is true, restrict to admin routes)
   const shouldShowSidebar = showSidebar && isAdmin;
 
