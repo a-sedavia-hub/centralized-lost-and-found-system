@@ -16,10 +16,12 @@ router.post("/register", async (req, res) => {
 
   // Validate @gmail.com email domain
   const normalizedEmail = email.trim().toLowerCase();
-  if (!normalizedEmail.endsWith("@gmail.com")) {
+  const [localPart, domain] = normalizedEmail.split("@");
+  
+  if (!localPart || /\s/.test(localPart) || `@${domain}` !== "@gmail.com") {
     return res
       .status(400)
-      .json({ message: "Email must be a @gmail.com" });
+      .json({ message: "Email must be a @gmail.com email" });
   }
 
   try {
