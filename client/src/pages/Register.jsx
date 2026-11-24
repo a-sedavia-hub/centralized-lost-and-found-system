@@ -204,7 +204,7 @@ export default function Register() {
           onChange={handleChange}
           onBlur={handleBlur}
           error={showError("email")}
-          hint="Must use a valid @cvsu.edu.ph email."
+          hint="Must use a valid @gmail.com email."
         />
 
         <Field
