@@ -6,7 +6,8 @@
 //
 // The ENDPOINTS and response shapes below are ASSUMPTIONS. Match them to your
 // backend before turning the mock off.
-import api from "./api";
+import api from "../api/axios";
+
 
 const USE_MOCK = true;
 
@@ -16,6 +17,20 @@ const ENDPOINTS = {
 };
 
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+
+// Backend row -> the shape the Claim Requests page uses
+const toClaim = (row) => ({
+  id: row.claim_id,
+  status: row.claim_status,
+  date: row.date_filed,
+  item: row.item_name,
+  itemType: row.item_type,
+  location: row.item_location,
+  claimedBy: row.claimant_name,
+  claimedByEmail: row.claimant_email,
+  proof: row.proof_details,
+});
+
 
 let mockItems = [
   {
@@ -132,8 +147,9 @@ export async function getClaims() {
     await delay();
     return [...mockClaims];
   }
-  const { data } = await api.get(ENDPOINTS.claims);
-  return data;
+  const { data } = await api.get("/claims");
+  const rows = Array.isArray(data) ? data : (data?.claims ?? []);
+  return rows.map(toClaim);
 }
 
 export async function decideClaim(id, status) {
@@ -142,10 +158,17 @@ export async function decideClaim(id, status) {
     mockClaims = mockClaims.map((c) => (c.id === id ? { ...c, status } : c));
     return;
   }
-  await api.patch(`${ENDPOINTS.claims}/${id}`, { status });
+  
+    const { data } = await api.patch(`/claims/${id}`, { claim_status: status });
+  return data;
 }
 
 export async function getPendingClaimsCount() {
   const claims = await getClaims();
   return claims.filter((c) => c.status === "Pending").length;
+}
+// PUT /api/items/:id  (admin only) -> returns { message, item }
+export async function updateItem(id, values) {
+  const { data } = await api.put(`/items/${id}`, values);
+  return data;
 }

@@ -4,7 +4,7 @@ const multer = require("multer");
 const fs = require("fs");
 const path = require("path");
 const db = require("../config/db");
-const { isLoggedIn } = require("../middleware/authMiddleware");
+const { isLoggedIn, isAdmin } = require("../middleware/authMiddleware");
 
 const uploadDir = path.join(__dirname, "..", "uploads");
 fs.mkdirSync(uploadDir, { recursive: true });
@@ -169,6 +169,103 @@ router.get("/", isLoggedIn, async (req, res) => {
       success: false,
       message: "Server error while fetching items",
     });
+  }
+});
+const ITEM_STATUSES = ["Unclaimed", "Claimed"];
+
+// PUT /api/items/:id -> admin edits an item
+router.put("/:id", isAdmin, async (req, res) => {
+  try {
+    const itemId = Number(req.params.id);
+    if (!Number.isInteger(itemId) || itemId <= 0) {
+      return res.status(400).json({ message: "Invalid item id" });
+    }
+
+    const { item_name, category, item_description, item_type, item_location, item_status } =
+      req.body;
+    const name = typeof item_name === "string" ? item_name.trim() : "";
+    const categoryName = typeof category === "string" ? category.trim() : "";
+    const location = typeof item_location === "string" ? item_location.trim() : "";
+    const description = typeof item_description === "string" ? item_description.trim() : "";
+
+    if (!name || !categoryName || !location || !item_type) {
+      return res.status(400).json({
+        message: "item_name, category, item_type and item_location are required",
+      });
+    }
+    if (name.length > 100 || categoryName.length > 50 || location.length > 150) {
+      return res.status(400).json({ message: "One of the fields is too long" });
+    }
+    if (!["Lost", "Found"].includes(item_type)) {
+      return res.status(400).json({ message: "item_type must be 'Lost' or 'Found'" });
+    }
+    if (item_status !== undefined && !ITEM_STATUSES.includes(item_status)) {
+      return res
+        .status(400)
+        .json({ message: "item_status must be 'Unclaimed' or 'Claimed'" });
+    }
+
+    const [existing] = await db.query(
+      "SELECT item_id, item_status FROM item WHERE item_id = ?",
+      [itemId],
+    );
+    if (existing.length === 0) {
+      return res.status(404).json({ message: "Item not found" });
+    }
+
+    await db.query(
+      `UPDATE item
+       SET item_name = ?, category = ?, item_description = ?, item_type = ?, item_location = ?, item_status = ?
+       WHERE item_id = ?`,
+      [
+        name,
+        categoryName,
+        description || null,
+        item_type,
+        location,
+        item_status ?? existing[0].item_status,
+        itemId,
+      ],
+    );
+
+    const [rows] = await db.query(
+      `SELECT item_id, item_name, category, item_description, item_type, image_url,
+              item_location, item_status, date_reported, reporter_id
+       FROM item WHERE item_id = ?`,
+      [itemId],
+    );
+    return res.json({ message: "Item updated successfully", item: rows[0] });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: "Server error" });
+  }
+});
+
+// DELETE /api/items/:id -> admin deletes an item (its claims are removed too: ON DELETE CASCADE)
+router.delete("/:id", isAdmin, async (req, res) => {
+  try {
+    const itemId = Number(req.params.id);
+    if (!Number.isInteger(itemId) || itemId <= 0) {
+      return res.status(400).json({ message: "Invalid item id" });
+    }
+
+    const [rows] = await db.query("SELECT image_url FROM item WHERE item_id = ?", [itemId]);
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "Item not found" });
+    }
+
+    await db.query("DELETE FROM item WHERE item_id = ?", [itemId]);
+
+    // Remove the uploaded photo too (only files that live inside the uploads folder)
+    const image = rows[0].image_url;
+    if (image && image.startsWith("/uploads/")) {
+      await fs.promises.unlink(path.join(uploadDir, path.basename(image))).catch(() => {});
+    }
+
+    return res.json({ message: "Item deleted successfully" });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: "Server error" });
   }
 });
 
