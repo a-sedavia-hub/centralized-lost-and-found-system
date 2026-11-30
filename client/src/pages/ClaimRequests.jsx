@@ -5,6 +5,7 @@ import Button from "../components/Button";
 import Modal from "../components/Layout/Modal";
 import StatusBadge from "../components/StatusBadge";
 import formatDate from "../utils/formatDate";
+import { notifyClaimsChanged } from "../utils/syncEvents";
 
 const FILTERS = ["All", "Pending", "Approved", "Rejected"];
 
@@ -48,11 +49,14 @@ export default function ClaimRequests() {
       // Approving also closes the other open claims for that item, so reload to show them
       if (status === "Approved") setReloadKey((k) => k + 1);
       // Tells the sidebar to refresh its pending-claims badge.
-      window.dispatchEvent(new Event("claims:changed"));
+      notifyClaimsChanged();
     } catch (err) {
       setError(getErrorMessage(err, `Could not mark the claim as ${status.toLowerCase()}.`));
-      // Someone else already decided it: show the current list
-      if (err.response?.status === 409) setReloadKey((k) => k + 1);
+      // Someone else already decided it: show the current list and refresh the badge too
+      if (err.response?.status === 409) {
+        setReloadKey((k) => k + 1);
+        notifyClaimsChanged();
+      }
     } finally {
       setBusyId(null);
       setDecision(null);
@@ -110,7 +114,7 @@ export default function ClaimRequests() {
       <div className="flex max-w-2xl flex-col gap-4">
         {visible.map((c) => {
           const isPending = c.status === "Pending";
-          const busy = busyId === c.id;
+          const busy = busyId !== null; // one decision at a time: lock every card while saving
           return (
             <article key={c.id} className="rounded-lg border border-line bg-surface p-5">
               <header className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">

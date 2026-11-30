@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { isAdminUser } from "../../utils/roles";
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
 import Footer from "./Footer";
@@ -8,16 +9,22 @@ import Footer from "./Footer";
 function Layout({ children, showSidebar = false }) {
   const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const navigate = useNavigate();
 
-  const roleValue = user?.user_role ?? user?.role ?? "";
-  const isAdmin = roleValue.toLowerCase() === "admin";
+  const isAdmin = isAdminUser(user);
   // Show sidebar only if user is an admin (and if adminOnlySidebar is true, restrict to admin routes)
   const shouldShowSidebar = showSidebar && isAdmin;
 
   const handleLogout = async () => {
-    await logout();
-    navigate("/login", { replace: true });
+    if (loggingOut) return; // ignore double clicks
+    setLoggingOut(true);
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -25,6 +32,7 @@ function Layout({ children, showSidebar = false }) {
       <Navbar
         user={user}
         onLogout={handleLogout}
+        loggingOut={loggingOut}
         onToggleSidebar={
           shouldShowSidebar ? () => setSidebarOpen((prev) => !prev) : undefined
         }
