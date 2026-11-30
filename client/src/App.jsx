@@ -4,6 +4,8 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Feed from "./pages/Feed";
 import AdminDashboard from "./pages/AdminDashboard";
 import ManageItems from "./pages/ManageItems";
@@ -21,6 +23,8 @@ export default function App() {
       {/* Authentication Pages */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       {/* Main Application Pages (must be logged in) */}
       <Route

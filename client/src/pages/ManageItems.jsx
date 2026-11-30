@@ -1,6 +1,7 @@
 // src/pages/ManageItems.jsx
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getErrorMessage } from "../services/api";
+import Alert from "../components/Alert";
 import ReportModal from "../components/ReportModal";
 import { getItems, deleteItem } from "../services/adminApi";
 import StatusBadge from "../components/StatusBadge";
@@ -9,14 +10,16 @@ import formatDate from "../utils/formatDate";
 const STATUSES = ["Unclaimed", "Claimed", "Found", "Lost"];
 
 const btnSmall =
-  "rounded border border-line px-2 py-1 text-xs font-medium text-ink transition hover:bg-brand-light hover:text-brand";
+  "rounded border border-line px-2 py-1 text-xs font-medium text-ink transition hover:bg-brand-light hover:text-brand disabled:cursor-not-allowed disabled:opacity-40";
 const selectClass =
   "rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand";
 
 export default function ManageItems() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -32,7 +35,10 @@ export default function ManageItems() {
   const loadItems = useCallback(async () => {
     try {
       setItems(await getItems());
+      setLoadFailed(false);
+      setError("");
     } catch (err) {
+      setLoadFailed(true);
       setError(getErrorMessage(err, "Could not load items."));
     } finally {
       setLoading(false);
@@ -42,6 +48,11 @@ export default function ManageItems() {
   useEffect(() => {
     loadItems();
   }, [loadItems]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    loadItems();
+  };
 
   // Categories come from the loaded items, so no hard-coded list to keep in sync.
   const categories = useMemo(
@@ -73,13 +84,21 @@ export default function ManageItems() {
   const applyFilter = () => setApplied({ search, status, category });
 
   const handleDelete = async (item) => {
+    if (deletingId !== null) return;
     if (!window.confirm(`Delete "${item.name}"? This cannot be undone.`))
       return;
+
+    setError("");
+    setDeletingId(item.id);
     try {
       await deleteItem(item.id);
       setItems((prev) => prev.filter((i) => i.id !== item.id));
+      // Deleting an item can remove its pending claims, so refresh the sidebar badge.
+      window.dispatchEvent(new Event("claims:changed"));
     } catch (err) {
       setError(getErrorMessage(err, "Could not delete the item."));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -98,14 +117,7 @@ export default function ManageItems() {
         </button>
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          {error}
-        </p>
-      )}
+      <Alert type="error" message={error} onClose={() => setError("")} />
 
       <section className="rounded-lg border border-line bg-surface p-4">
         {/* Filters */}
@@ -116,7 +128,7 @@ export default function ManageItems() {
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && applyFilter()}
             placeholder="Search item name, tag, or description"
-            className="min-w-[14rem] flex-1 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+            className="min-w-56 flex-1 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
           />
           <select
             value={status}
@@ -153,7 +165,7 @@ export default function ManageItems() {
 
         {/* Table */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left text-sm">
+          <table className="w-full min-w-160 text-left text-sm">
             <thead className="border-b border-line text-xs uppercase text-muted">
               <tr>
                 {[
@@ -179,7 +191,21 @@ export default function ManageItems() {
                   </td>
                 </tr>
               )}
-              {!loading && visible.length === 0 && (
+              {!loading && loadFailed && (
+                <tr>
+                  <td colSpan={7} className="px-3 py-8 text-center text-muted">
+                    Couldn't load items.{" "}
+                    <button
+                      type="button"
+                      onClick={retryLoad}
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      Try again
+                    </button>
+                  </td>
+                </tr>
+              )}
+              {!loading && !loadFailed && visible.length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-3 py-8 text-center text-muted">
                     No items found. Adjust the filters or register a new item.
@@ -221,9 +247,10 @@ export default function ManageItems() {
                       <button
                         type="button"
                         onClick={() => handleDelete(i)}
+                        disabled={deletingId !== null}
                         className={btnSmall}
                       >
-                        Delete
+                        {deletingId === i.id ? "Deleting…" : "Delete"}
                       </button>
                     </div>
                   </td>

@@ -61,6 +61,22 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Forgot password: asks the backend to email a reset link/code.
+  // The pages track their own "submitting" state, so this skips the shared loading flag.
+  const forgotPassword = async (email) => {
+    const response = await api.post("/auth/forgot-password", { email });
+    return response.data;
+  };
+
+  // Reset password: sends the token/code from the email plus the new password.
+  const resetPassword = async ({ token, password }) => {
+    const response = await api.post("/auth/reset-password", {
+      token,
+      password,
+    });
+    return response.data;
+  };
+
   // Logout function
   const logout = async () => {
     setLoading(true);
@@ -83,6 +99,8 @@ export function AuthProvider({ children }) {
         login,
         register,
         logout,
+        forgotPassword,
+        resetPassword,
       }}
     >
       {children}

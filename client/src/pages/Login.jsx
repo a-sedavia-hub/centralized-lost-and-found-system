@@ -7,25 +7,32 @@ import { getErrorMessage } from "../services/api";
 
 const EMPTY_ALERT = { type: "", message: "" };
 
+
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
 
   // Coming from the Register page: show a notice and pre-fill the email
   const justRegistered = Boolean(location.state?.registered);
+  const justReset = Boolean(location.state?.passwordReset);
   const [form, setForm] = useState({
     email: location.state?.email || "",
     password: "",
     rememberMe: false,
   });
   const [alert, setAlert] = useState(
-    justRegistered
+  justRegistered
+    ? {
+        type: "success",
+        message: "Account created! Please log in with your new account.",
+      }
+    : justReset
       ? {
           type: "success",
-          message: "Account created! Please log in with your new account.",
+          message: "Password updated! Log in with your new password.",
         }
       : EMPTY_ALERT,
-  );
+);
 
   const { login, loading } = useAuth();
   const redirectTimerRef = useRef(null);
