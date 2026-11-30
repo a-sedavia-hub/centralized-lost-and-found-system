@@ -4,7 +4,7 @@ const multer = require("multer");
 const fs = require("fs");
 const path = require("path");
 const db = require("../config/db");
-const { isLoggedIn } = require("../middleware/authMiddleware");
+const { isLoggedIn, isAdmin } = require("../middleware/authMiddleware");
 
 const uploadDir = path.join(__dirname, "..", "uploads");
 fs.mkdirSync(uploadDir, { recursive: true });
@@ -375,5 +375,62 @@ async function handleUpdateItem(req, res) {
     });
   }
 }
+
+// DELETE /api/items/:id - Delete an item
+router.delete("/:id", isAdmin, async (req, res) => {
+  try {
+   
+    const item_id = Number(req.params.id);
+
+    
+    if (!Number.isSafeInteger(item_id) || item_id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "A valid item ID is required",
+      });
+    }
+
+    
+    const [items] = await db.query(
+      "SELECT item_id FROM item WHERE item_id = ?",
+      [item_id]
+    );
+
+    if (items.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Item not found",
+      });
+    }
+
+    
+    // Related claims are automatically deleted because of ON DELETE CASCADE
+    const [result] = await db.query(
+      "DELETE FROM item WHERE item_id = ?",
+      [item_id]
+    );
+
+    
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Item not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Item and its related claims deleted successfully",
+    });
+
+  } catch (err) {
+    console.error("Error deleting item:", err);
+ 
+    return res.status(500).json({
+      success: false,
+      message: "Server error while deleting item",
+    });
+  }
+});
 
 module.exports = router;
