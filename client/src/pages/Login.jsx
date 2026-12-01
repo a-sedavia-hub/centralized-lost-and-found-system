@@ -116,7 +116,7 @@ export default function Login() {
           label="Email"
           type="email"
           autoComplete="email"
-          placeholder="Enter your Gmail"
+          placeholder="e.g., name@cvsu.edu.ph"
           value={form.email}
           onChange={handleFieldChange("email")}
         />

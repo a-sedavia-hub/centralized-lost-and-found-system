@@ -3,26 +3,49 @@ const router = express.Router();
 const db = require("../config/db"); //Path to db.js pool connection
 const bcrypt = require("bcryptjs");
 
-// POST /api/auth/Register
+const CVSU_EMAIL_REGEX = /^[a-z0-9._%+-]+@cvsu\.edu\.ph$/i; // Regex for @cvsu.edu.ph email validation
+
+function normalizedandValidateCvsuEmail(email) {
+  if (typeof email !== "string") {
+    return { valid: false, message: "Invalid email format" };
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!CVSU_EMAIL_REGEX.test(normalizedEmail)) {
+    return { valid: false, message: "Email must be a @cvsu.edu.ph email" };
+  }
+
+  return { valid: true, email: normalizedEmail };
+}
+
+// POST /api/auth/register
 router.post("/register", async (req, res) => {
-  const { full_name, email, password, user_role } = req.body;
+  const { full_name, email, password, user_role } = req.body || {};
 
   // Validate required fields
-  if (!full_name || !email || !password) {
-    return res
-      .status(400)
-      .json({ message: "Please provide full name, email, and password" });
+  if (
+    typeof full_name !== "string" ||
+    !full_name.trim() ||
+    !email ||
+    typeof password !== "string" ||
+    !password
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: "Please provide full name, email, and password",
+    });
   }
 
-  // Validate @gmail.com email domain
-  const normalizedEmail = email.trim().toLowerCase();
-  const [localPart, domain] = normalizedEmail.split("@");
-  
-  if (!localPart || /\s/.test(localPart) || `@${domain}` !== "@gmail.com") {
-    return res
-      .status(400)
-      .json({ message: "Email must be a @gmail.com email" });
+  // Validate @cvsu.edu.ph email domain
+  const emailCheck = normalizedandValidateCvsuEmail(email);
+  if (!emailCheck.valid) {
+    return res.status(400).json({
+      success: false,
+      message: emailCheck.message,
+    });
   }
+
+  const normalizedEmail = emailCheck.email;
 
   try {
     // Check if user already exists
@@ -31,14 +54,17 @@ router.post("/register", async (req, res) => {
       [normalizedEmail],
     );
     if (existingUser.length > 0) {
-      return res.status(400).json({ message: "Email already exists" });
+      return res.status(400).json({
+        success: false,
+        message: "Email already exists",
+      });
     }
 
     // Hash the password
     const saltRounds = 10;
     const hashedPassword = await bcrypt.hash(password, saltRounds);
 
-    // Determine user role based on email domain (Default: student)
+    // Allow self-registration only for Student or Instructor/Faculty (Default: Student)
     const allowedRoles = ["Student", "Instructor/Faculty"];
     const role = allowedRoles.includes(user_role) ? user_role : "Student";
 
@@ -47,6 +73,7 @@ router.post("/register", async (req, res) => {
       "INSERT INTO user (full_name, email, password_hash, user_role) VALUES (?, ?, ?, ?)",
       [full_name.trim(), normalizedEmail, hashedPassword, role],
     );
+
     return res.status(201).json({
       message: "User registered successfully",
       userId: result.insertId,
@@ -60,29 +87,43 @@ router.post("/register", async (req, res) => {
   }
 });
 
+//POST /api/auth/login
 router.post("/login", async (req, res) => {
   const { email, password } = req.body || {};
 
   if (!email || !password) {
-    return res
-      .status(400)
-      .json({ message: "Please provide email and password" });
+    return res.status(400).json({
+      message: "Please provide email and password",
+    });
   }
 
+  const emailCheck = normalizedandValidateCvsuEmail(email);
+  if (!emailCheck.valid) {
+    return res.status(400).json({
+      success: false,
+      message: emailCheck.message,
+    });
+  }
   try {
     const [rows] = await db.query(
       "SELECT user_id, full_name, email, user_role, password_hash, user_status FROM user WHERE email = ?",
-      [email.trim().toLowerCase()],
+      [emailCheck.email],
     );
     const user = rows[0];
 
     // Same message for unknown email and wrong password
     if (!user || !(await bcrypt.compare(password, user.password_hash))) {
-      return res.status(401).json({ message: "Invalid email or password" });
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password",
+      });
     }
 
     if (user.user_status !== "Active") {
-      return res.status(403).json({ message: "This account is inactive" });
+      return res.status(403).json({
+        success: false,
+        message: "This account is inactive",
+      });
     }
 
     // Store in session safely

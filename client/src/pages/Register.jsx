@@ -5,7 +5,7 @@ import { getErrorMessage } from "../services/api";
 import Alert from "../components/Alert";
 import AuthLayout, { Field } from "../components/AuthLayout";
 
-const EMAIL_DOMAIN = "@gmail.com"; // must match the rule in server/routes/authRoutes.js
+const EMAIL_DOMAIN = "@cvsu.edu.ph"; // must match the rule in server/routes/authRoutes.js
 const INITIAL_VALUES = { fullName: "", email: "", password: "" };
 
 function validateField(name, value) {
@@ -199,12 +199,12 @@ export default function Register() {
           label="Email Address"
           type="email"
           autoComplete="email"
-          placeholder="Email"
+          placeholder="e.g., name@cvsu.edu.ph"
           value={values.email}
           onChange={handleChange}
           onBlur={handleBlur}
           error={showError("email")}
-          hint="Must use a valid @gmail.com email."
+          hint="Must use a valid @cvsu.edu.ph email."
         />
 
         <Field
@@ -212,7 +212,7 @@ export default function Register() {
           label="Create Password"
           type="password"
           autoComplete="new-password"
-          placeholder="Create password"
+          placeholder="Create a strong password"
           value={values.password}
           onChange={handleChange}
           onBlur={handleBlur}
