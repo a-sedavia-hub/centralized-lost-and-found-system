@@ -1,6 +1,7 @@
 // src/pages/AdminDashboard.jsx
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getErrorMessage } from "../services/api";
+import Alert from "../components/Alert";
 import ReportModal from "../components/ReportModal";
 import {
   getItems,
@@ -16,13 +17,16 @@ const STATUSES = ["Unclaimed", "Claimed", "Found", "Lost"];
 const btnSecondary =
   "rounded-md border border-line px-3 py-2 text-sm font-medium text-ink transition hover:bg-brand-light hover:text-brand";
 const btnSmall =
-  "rounded border border-line px-2 py-1 text-xs font-medium text-ink transition hover:bg-brand-light hover:text-brand";
+  "rounded border border-line px-2 py-1 text-xs font-medium text-ink transition hover:bg-brand-light hover:text-brand disabled:cursor-not-allowed disabled:opacity-40";
 
 export default function AdminDashboard() {
   const [items, setItems] = useState([]);
-  const [pendingClaims, setPendingClaims] = useState(0);
+  // null = not loaded (or failed to load); shows a dash instead of a false "0".
+  const [pendingClaims, setPendingClaims] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -32,23 +36,36 @@ export default function AdminDashboard() {
   const [showRegister, setShowRegister] = useState(false);
 
   const loadData = useCallback(async () => {
-    try {
-      const [list, pending] = await Promise.all([
-        getItems(),
-        getPendingClaimsCount(),
-      ]);
-      setItems(list);
-      setPendingClaims(pending);
-    } catch (err) {
-      setError(getErrorMessage(err, "Could not load item records."));
-    } finally {
-      setLoading(false);
+    // The items table must not fail just because the claims count did.
+    const [itemsResult, pendingResult] = await Promise.allSettled([
+      getItems(),
+      getPendingClaimsCount(),
+    ]);
+
+    if (itemsResult.status === "fulfilled") {
+      setItems(itemsResult.value);
+      setLoadFailed(false);
+      setError("");
+    } else {
+      setLoadFailed(true);
+      setError(getErrorMessage(itemsResult.reason, "Could not load item records."));
     }
+
+    if (pendingResult.status === "fulfilled") {
+      setPendingClaims(pendingResult.value);
+    }
+
+    setLoading(false);
   }, []);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const retryLoad = () => {
+    setLoading(true);
+    loadData();
+  };
 
   const stats = [
     { label: "Total Items Listed", value: items.length },
@@ -127,13 +144,26 @@ export default function AdminDashboard() {
   };
 
   const handleDelete = async (item) => {
+    if (deletingId !== null) return;
     if (!window.confirm(`Delete "${item.name}"? This cannot be undone.`))
       return;
+
+    setError("");
+    setDeletingId(item.id);
     try {
       await deleteItem(item.id);
       setItems((prev) => prev.filter((i) => i.id !== item.id));
+
+      // Deleting an item can remove its pending claims, so refresh the stat card
+      // and the sidebar badge.
+      window.dispatchEvent(new Event("claims:changed"));
+      getPendingClaimsCount()
+        .then(setPendingClaims)
+        .catch(() => {});
     } catch (err) {
       setError(getErrorMessage(err, "Could not delete the item."));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -150,14 +180,7 @@ export default function AdminDashboard() {
         </button>
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          {error}
-        </p>
-      )}
+      <Alert type="error" message={error} onClose={() => setError("")} />
 
       {/* Stat cards */}
       <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -168,7 +191,7 @@ export default function AdminDashboard() {
           >
             <p className="text-sm text-muted">{s.label}</p>
             <p className="mt-2 text-3xl font-bold text-ink">
-              {loading ? "…" : s.value}
+              {loading ? "…" : (s.value ?? "–")}
             </p>
           </div>
         ))}
@@ -182,7 +205,7 @@ export default function AdminDashboard() {
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && applyFilter()}
           placeholder="Search by item name, keyword, or reporter"
-          className="min-w-[14rem] flex-1 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+          className="min-w-56 flex-1 rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
         />
         <select
           value={status}
@@ -215,7 +238,7 @@ export default function AdminDashboard() {
         </h2>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[46rem] text-left text-sm">
+          <table className="w-full min-w-184 text-left text-sm">
             <thead className="border-b border-line text-xs uppercase text-muted">
               <tr>
                 {[
@@ -242,7 +265,21 @@ export default function AdminDashboard() {
                   </td>
                 </tr>
               )}
-              {!loading && rows.length === 0 && (
+              {!loading && loadFailed && (
+                <tr>
+                  <td colSpan={8} className="px-4 py-8 text-center text-muted">
+                    Couldn't load records.{" "}
+                    <button
+                      type="button"
+                      onClick={retryLoad}
+                      className="font-semibold text-brand hover:underline"
+                    >
+                      Try again
+                    </button>
+                  </td>
+                </tr>
+              )}
+              {!loading && !loadFailed && rows.length === 0 && (
                 <tr>
                   <td colSpan={8} className="px-4 py-8 text-center text-muted">
                     No records match. Clear the search or choose another status.
@@ -296,9 +333,10 @@ export default function AdminDashboard() {
                       <button
                         type="button"
                         onClick={() => handleDelete(r)}
+                        disabled={deletingId !== null}
                         className={btnSmall}
                       >
-                        Delete
+                        {deletingId === r.id ? "Deleting…" : "Delete"}
                       </button>
                     </div>
                   </td>
@@ -319,7 +357,7 @@ export default function AdminDashboard() {
               type="button"
               disabled={currentPage === 1}
               onClick={() => setPage(currentPage - 1)}
-              className={`${btnSmall} disabled:cursor-not-allowed disabled:opacity-40`}
+              className={btnSmall}
             >
               Previous
             </button>
@@ -342,7 +380,7 @@ export default function AdminDashboard() {
               type="button"
               disabled={currentPage === totalPages}
               onClick={() => setPage(currentPage + 1)}
-              className={`${btnSmall} disabled:cursor-not-allowed disabled:opacity-40`}
+              className={btnSmall}
             >
               Next
             </button>
