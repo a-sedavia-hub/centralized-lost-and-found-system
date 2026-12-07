@@ -6,49 +6,19 @@ import ReportModal from "../components/ReportModal";
 import { CATEGORIES } from "../constants/Categories";
 import ClaimModal from "../components/ClaimModal";
 
-const DEBOUNCE_MS = 300; 
-
-
-const API_ORIGIN = (api.defaults?.baseURL || "").replace(/\/api\/?$/, "");
-const imageSrc = (url) => {
-  if (!url) return null;
-  if (/^https?:\/\//i.test(url)) return url;
-  return `${API_ORIGIN}${url.startsWith("/") ? url : `/${url}`}`;
-};
-
-
-const toCardItem = (row) => ({
-  id: row.item_id,
-  name: row.item_name,
-  status: row.item_type, // "Lost" | "Found"
-  category: row.category,
-  location: row.item_location,
-  description: row.item_description || "",
-  date: row.date_reported
-    ? new Date(row.date_reported)
-        .toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        })
-        .toUpperCase()
-    : "",
-  actionLabel: row.item_type === "Found" ? "Claim / Inquire" : "View Details",
-  image: imageSrc(row.image_url),
-});
+const DEBOUNCE_MS = 300;
 
 function Feed() {
   // Claim modal state
   const [claimItem, setClaimItem] = useState(null);
   // Search and filter states 
   const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState(""); 
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [selectedCategory, setSelectedCategory] = useState("All");
 
-
   const [reloadKey, setReloadKey] = useState(0);
- 
+
   const [result, setResult] = useState({ key: null, items: [], error: "" });
   const queryKey = JSON.stringify([
     debouncedSearch.trim(),
@@ -59,10 +29,8 @@ function Feed() {
   const loading = result.key !== queryKey;
   const { items, error } = result;
 
-
   const [showReport, setShowReport] = useState(false);
 
-  
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchTerm), DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -90,7 +58,7 @@ function Feed() {
           actionLabel:
             row.item_type === "Found" ? "Claim / Inquire" : "View Details",
         }));
-        setResult({ key: queryKey, items: formattedRows, error: "" }); //Passing raw database rows
+        setResult({ key: queryKey, items: formattedRows, error: "" }); // Passing raw database rows
       })
       .catch((err) => {
         if (err.code === "ERR_CANCELED" || err.name === "CanceledError") return; // stale request
@@ -202,12 +170,17 @@ function Feed() {
       </form>
 
       {/* Error from the server */}
-      {error && (
-        <Alert
-          type="error"
-          message={error}
-          onClose={() => setResult((r) => ({ ...r, error: "" }))}
-        />
+      {error && !loading && (
+        <div>
+          <Alert type="error" message={error} />
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="text-sm font-semibold text-brand hover:underline"
+          >
+            Try again
+          </button>
+        </div>
       )}
 
       {/* Result count */}

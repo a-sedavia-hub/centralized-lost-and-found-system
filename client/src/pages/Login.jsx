@@ -8,25 +8,32 @@ import { isAdminUser } from "../utils/roles";
 
 const EMPTY_ALERT = { type: "", message: "" };
 
+
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
 
   // Coming from the Register page: show a notice and pre-fill the email
   const justRegistered = Boolean(location.state?.registered);
+  const justReset = Boolean(location.state?.passwordReset);
   const [form, setForm] = useState({
     email: location.state?.email || "",
     password: "",
     rememberMe: false,
   });
   const [alert, setAlert] = useState(
-    justRegistered
+  justRegistered
+    ? {
+        type: "success",
+        message: "Account created! Please log in with your new account.",
+      }
+    : justReset
       ? {
           type: "success",
-          message: "Account created! Please log in with your new account.",
+          message: "Password updated! Log in with your new password.",
         }
       : EMPTY_ALERT,
-  );
+);
 
   const [redirecting, setRedirecting] = useState(false);
   const { login, loading } = useAuth();
@@ -64,7 +71,32 @@ export default function Login() {
         rememberMe: form.rememberMe,
       });
 
-      setRedirecting(true); // keep the button disabled until we leave this page
+      const loggedInUser =
+        payload?.user ||
+        payload?.data?.user ||
+        (payload?.id || payload?.email || payload?.full_name || payload?.name
+          ? payload
+          : null);
+
+      const role = String(
+        loggedInUser?.user_role ?? loggedInUser?.role ?? "",
+      ).toLowerCase();
+
+      const fromLocation = location.state?.from;
+      const fromPath = fromLocation?.pathname;
+
+      const canRedirectToFrom =
+        fromPath &&
+        fromPath !== "/login" &&
+        fromPath !== "/register" &&
+        (!fromPath.startsWith("/admin") || role === "admin");
+
+      const targetPath = canRedirectToFrom
+        ? `${fromPath}${fromLocation?.search || ""}`
+        : role === "admin"
+          ? "/admin"
+          : "/feed";
+
       setAlert({
         type: "success",
         message: "Login successful! Redirecting...",
@@ -98,7 +130,7 @@ export default function Login() {
           label="Email"
           type="email"
           autoComplete="email"
-          placeholder="name@cvsu.edu.ph"
+          placeholder="e.g., name@cvsu.edu.ph"
           value={form.email}
           onChange={handleFieldChange("email")}
         />

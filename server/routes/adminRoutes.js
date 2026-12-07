@@ -1,9 +1,12 @@
 const express = require("express");
+const fs = require("fs");
+const path = require("path");
 const router = express.Router();
 const db = require("../config/db");
 const { isLoggedIn, isAdmin } = require("../middleware/authMiddleware");
 
 // Every /api/admin route requires a logged-in Admin.
+// (Week 4 B3 enforces this too; having it here means these routes are never open.)
 router.use(isLoggedIn, isAdmin);
 
 const CLAIM_STATUSES = ["Pending", "Approved", "Rejected"];
@@ -186,5 +189,144 @@ router.post("/claims/:id/approve", (req, res) =>
 router.post("/claims/:id/reject", (req, res) =>
   decideClaim(req, res, "Rejected"),
 );
+
+// PATCH or PUT /api/admin/claims/:id   body: { "claim_status": "Approved" | "Rejected" }
+// Same transaction as the approve/reject routes above.
+const claimDecision = (req, res) => {
+  const status = req.body?.claim_status;
+  if (status !== "Approved" && status !== "Rejected") {
+    return res.status(400).json({
+      success: false,
+      message: "claim_status must be 'Approved' or 'Rejected'",
+    });
+  }
+  return decideClaim(req, res, status);
+};
+router.patch("/claims/:id", claimDecision);
+router.put("/claims/:id", claimDecision);
+
+// ---------- Items: edit and delete (Admin) ----------
+const uploadDir = path.join(__dirname, "..", "uploads");
+
+const TEXT_FIELDS = {
+  item_name: { max: 100, required: true },
+  category: { max: 50, required: true },
+  item_location: { max: 150, required: true },
+  item_description: { max: 65535, required: false },
+};
+const ENUM_FIELDS = {
+  item_type: ["Lost", "Found"],
+  item_status: ["Unclaimed", "Claimed"],
+};
+
+// PATCH or PUT /api/admin/items/:id  - send only the fields to change
+const editItem = async (req, res) => {
+  const itemId = Number(req.params.id);
+  if (!Number.isInteger(itemId) || itemId < 1) {
+    return res.status(400).json({ success: false, message: "Invalid item id" });
+  }
+
+  const body = req.body || {};
+  const sets = [];
+  const values = [];
+
+  for (const [field, rule] of Object.entries(TEXT_FIELDS)) {
+    if (body[field] === undefined) continue;
+    if (typeof body[field] !== "string") {
+      return res
+        .status(400)
+        .json({ success: false, message: `${field} must be text` });
+    }
+    const value = body[field].trim();
+    if (rule.required && !value) {
+      return res
+        .status(400)
+        .json({ success: false, message: `${field} cannot be empty` });
+    }
+    if (value.length > rule.max) {
+      return res.status(400).json({
+        success: false,
+        message: `${field} must not exceed ${rule.max} characters`,
+      });
+    }
+    sets.push(`${field} = ?`);
+    values.push(value === "" ? null : value);
+  }
+
+  for (const [field, allowed] of Object.entries(ENUM_FIELDS)) {
+    if (body[field] === undefined) continue;
+    if (!allowed.includes(body[field])) {
+      return res.status(400).json({
+        success: false,
+        message: `${field} must be one of: ${allowed.join(", ")}`,
+      });
+    }
+    sets.push(`${field} = ?`);
+    values.push(body[field]);
+  }
+
+  if (sets.length === 0) {
+    return res
+      .status(400)
+      .json({ success: false, message: "No valid fields to update" });
+  }
+
+  try {
+    const [found] = await db.query("SELECT item_id FROM item WHERE item_id = ?", [
+      itemId,
+    ]);
+    if (found.length === 0) {
+      return res.status(404).json({ success: false, message: "Item not found" });
+    }
+
+    await db.query(`UPDATE item SET ${sets.join(", ")} WHERE item_id = ?`, [
+      ...values,
+      itemId,
+    ]);
+    const [updated] = await db.query("SELECT * FROM item WHERE item_id = ?", [
+      itemId,
+    ]);
+    res.status(200).json({ success: true, message: "Item updated", item: updated[0] });
+  } catch (err) {
+    console.error("Error updating item:", err);
+    res.status(500).json({ success: false, message: "Server error while updating item" });
+  }
+};
+router.patch("/items/:id", editItem);
+router.put("/items/:id", editItem);
+
+// DELETE /api/admin/items/:id  - also removes the photo and the item's claims
+router.delete("/items/:id", async (req, res) => {
+  const itemId = Number(req.params.id);
+  if (!Number.isInteger(itemId) || itemId < 1) {
+    return res.status(400).json({ success: false, message: "Invalid item id" });
+  }
+
+  try {
+    const [found] = await db.query(
+      "SELECT image_url FROM item WHERE item_id = ?",
+      [itemId],
+    );
+    if (found.length === 0) {
+      return res.status(404).json({ success: false, message: "Item not found" });
+    }
+
+    // Claims on this item are removed by the ON DELETE CASCADE foreign key.
+    await db.query("DELETE FROM item WHERE item_id = ?", [itemId]);
+
+    // Remove the photo afterwards; basename() stops any path trickery.
+    if (found[0].image_url) {
+      const file = path.join(uploadDir, path.basename(found[0].image_url));
+      fs.unlink(file, (err) => {
+        if (err && err.code !== "ENOENT") console.error("Photo delete failed:", err.message);
+      });
+    }
+
+    res.status(200).json({ success: true, message: "Item deleted", item_id: itemId });
+  } catch (err) {
+    console.error("Error deleting item:", err);
+    res.status(500).json({ success: false, message: "Server error while deleting item" });
+  }
+});
 
 module.exports = router;

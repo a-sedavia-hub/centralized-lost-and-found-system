@@ -1,19 +1,15 @@
-// src/services/adminApi.js
-// All admin data access lives here so the pages never talk to axios directly.
-//
 // USE_MOCK = true  -> in-memory sample data (works with no backend).
 // USE_MOCK = false -> real requests through your axios instance in ./api.
-//
-// The ENDPOINTS and response shapes below are ASSUMPTIONS. Match them to your
-// backend before turning the mock off.
-import api from "../api/axios";
+// The ENDPOINTS and response shapes below are ASSUMPTIONS. Match them to your backend before turning the mock off.
 
+// Remove Mock_items before finalizing
+import api from "./api";
 
-const USE_MOCK = true;
+const USE_MOCK = false;
 
 const ENDPOINTS = {
-  items: "/api/items",
-  adminclaims: "/api/admin/claims",
+  items: "/items",
+  claims: "/admin/claims",
 };
 
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
@@ -124,13 +120,33 @@ let mockClaims = [
   },
 ];
 
+// Normalized Item
+function normalizeItem(row) {
+  return {
+    ...row,
+    id: row.id ?? row.item_id,
+    name: row.name ?? row.item_name ?? "",
+    category: row.category ?? "",
+    location: row.location ?? row.item_location ?? "",
+    type: row.type ?? row.item_type ?? "",
+    status: row.status ?? row.item_status ?? row.item_type ?? "",
+    reportedBy:
+      row.reportedBy ??
+      row.reporter_name ??
+      (row.reporter_id ? `User #${row.reporter_id}` : "-"),
+    date:
+      row.date ??
+      (row.date_reported ? String(row.date_reported).slice(0, 10) : "-"),
+  };
+}
 export async function getItems() {
   if (USE_MOCK) {
     await delay();
     return [...mockItems];
   }
   const { data } = await api.get(ENDPOINTS.items);
-  return data;
+  const list = Array.isArray(data) ? data : (data?.items ?? []);
+  return list.map(normalizeItem);
 }
 
 export async function deleteItem(id) {
@@ -142,14 +158,34 @@ export async function deleteItem(id) {
   await api.delete(`${ENDPOINTS.items}/${id}`);
 }
 
-export async function getClaims() {
+// Normalized Claims
+function normalizeClaim(row) {
+  return {
+    ...row,
+    id: row.id ?? row.claim_id,
+    status: row.status ?? row.claim_status ?? "Pending",
+    item: row.item ?? row.item_name ?? "",
+    claimedBy:
+      row.claimedBy ??
+      row.claimant_name ??
+      (row.claimant_id ? `User #${row.claimant_id}` : "-"),
+    proof: row.proof ?? row.proof_details ?? "",
+    date:
+      row.date ?? (row.date_filed ? String(row.date_filed).slice(0, 10) : ""),
+  };
+}
+export async function getClaims(status) {
   if (USE_MOCK) {
     await delay();
-    return [...mockClaims];
+    return status
+      ? mockClaims.filter((c) => c.status === status)
+      : [...mockClaims];
   }
-  const { data } = await api.get("/claims");
-  const rows = Array.isArray(data) ? data : (data?.claims ?? []);
-  return rows.map(toClaim);
+  const { data } = await api.get(ENDPOINTS.claims, {
+    params: status ? { status } : undefined,
+  });
+  const list = Array.isArray(data) ? data : (data?.claims ?? []);
+  return list.map(normalizeClaim);
 }
 
 export async function decideClaim(id, status) {
@@ -158,14 +194,13 @@ export async function decideClaim(id, status) {
     mockClaims = mockClaims.map((c) => (c.id === id ? { ...c, status } : c));
     return;
   }
-  
-    const { data } = await api.patch(`/claims/${id}`, { claim_status: status });
-  return data;
+  const action = status === "Approved" ? "approve" : "reject";
+  await api.post(`${ENDPOINTS.claims}/${id}/${action}`);
 }
 
 export async function getPendingClaimsCount() {
-  const claims = await getClaims();
-  return claims.filter((c) => c.status === "Pending").length;
+  const claims = await getClaims("Pending");
+  return claims.length;
 }
 // PUT /api/items/:id  (admin only) -> returns { message, item }
 export async function updateItem(id, values) {
