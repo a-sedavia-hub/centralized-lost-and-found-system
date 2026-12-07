@@ -14,6 +14,20 @@ const ENDPOINTS = {
 
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 
+// Backend row -> the shape the Claim Requests page uses
+const toClaim = (row) => ({
+  id: row.claim_id,
+  status: row.claim_status,
+  date: row.date_filed,
+  item: row.item_name,
+  itemType: row.item_type,
+  location: row.item_location,
+  claimedBy: row.claimant_name,
+  claimedByEmail: row.claimant_email,
+  proof: row.proof_details,
+});
+
+
 let mockItems = [
   {
     id: 1042,
@@ -187,4 +201,9 @@ export async function decideClaim(id, status) {
 export async function getPendingClaimsCount() {
   const claims = await getClaims("Pending");
   return claims.length;
+}
+// PUT /api/items/:id  (admin only) -> returns { message, item }
+export async function updateItem(id, values) {
+  const { data } = await api.put(`/items/${id}`, values);
+  return data;
 }

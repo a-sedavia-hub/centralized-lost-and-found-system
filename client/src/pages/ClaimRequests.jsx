@@ -4,6 +4,9 @@ import { getClaims, decideClaim } from "../services/adminApi";
 import Alert from "../components/Alert";
 import StatusBadge from "../components/StatusBadge";
 import formatDate from "../utils/formatDate";
+import { notifyClaimsChanged } from "../utils/syncEvents";
+
+const FILTERS = ["All", "Pending", "Approved", "Rejected"];
 
 export default function ClaimRequests() {
   const [claims, setClaims] = useState([]);
@@ -52,6 +55,7 @@ export default function ClaimRequests() {
 
     setBusyAction({ id, decision: status });
     setError("");
+    setNotice("");
     try {
       await decideClaim(id, status);
       setClaims((prev) =>
@@ -82,6 +86,8 @@ export default function ClaimRequests() {
       Number(String(b.status).toLowerCase() === "pending") -
       Number(String(a.status).toLowerCase() === "pending"),
   );
+  const visible = filter === "All" ? sorted : sorted.filter((c) => c.status === filter);
+  const approving = decision?.status === "Approved";
 
   return (
     <div>
@@ -90,6 +96,27 @@ export default function ClaimRequests() {
       </h1>
 
       <Alert type="error" message={error} onClose={() => setError("")} />
+
+      {notice && (
+        <p role="status" className="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+          {notice}
+        </p>
+      )}
+
+      {/* Show all claims or only one status */}
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter claims by status">
+        {FILTERS.map((name) => (
+          <Button
+            key={name}
+            size="sm"
+            variant={filter === name ? "primary" : "secondary"}
+            aria-pressed={filter === name}
+            onClick={() => setFilter(name)}
+          >
+            {name}
+          </Button>
+        ))}
+      </div>
 
       {loading && <p className="text-sm text-muted">Loading claim requests…</p>}
 
@@ -108,7 +135,9 @@ export default function ClaimRequests() {
 
       {!loading && !loadFailed && sorted.length === 0 && (
         <p className="rounded-lg border border-dashed border-line bg-surface p-6 text-sm text-muted">
-          No claim requests yet. New claims will appear here for verification.
+          {claims.length === 0
+            ? "No claim requests yet. New claims will appear here for verification."
+            : `No ${filter.toLowerCase()} claims.`}
         </p>
       )}
 
@@ -130,6 +159,7 @@ export default function ClaimRequests() {
               </header>
 
               <h2 className="text-lg font-semibold text-ink">{c.item}</h2>
+              {c.location && <p className="text-xs text-muted">{c.location}</p>}
               <p className="mt-1 text-sm text-muted">
                 Claimed by{" "}
                 <span className="font-medium text-ink">{c.claimedBy}</span>
@@ -162,6 +192,42 @@ export default function ClaimRequests() {
           );
         })}
       </div>
+
+      {/* Confirm step so a click never decides a claim by accident */}
+      <Modal
+        isOpen={Boolean(decision)}
+        onClose={() => setDecision(null)}
+        title={approving ? "Approve this claim?" : "Reject this claim?"}
+        maxWidthClass="max-w-md"
+        disableClose={busyId !== null}
+      >
+        {decision && (
+          <>
+            <p className="text-sm text-ink">
+              {approving
+                ? `Confirm that ${decision.claim.claimedBy || "the claimant"} is the owner of “${decision.claim.item}”.`
+                : `Reject ${decision.claim.claimedBy || "the claimant"}'s claim for “${decision.claim.item}”.`}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => setDecision(null)}
+                disabled={busyId !== null}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant={approving ? "success" : "danger"}
+                onClick={confirmDecision}
+                loading={busyId !== null}
+                loadingText="Saving…"
+              >
+                {approving ? "Yes, approve" : "Yes, reject"}
+              </Button>
+            </div>
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

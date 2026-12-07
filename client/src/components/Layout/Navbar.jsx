@@ -1,5 +1,4 @@
 import { Link, NavLink } from "react-router-dom";
-import BrandMark from "../BrandMark";
 
 const DEFAULT_LINKS = [{ label: "Home", to: "/feed", end: true }];
 
@@ -12,6 +11,7 @@ function Navbar({
   onAuthClick,
   user = null,
   onLogout,
+  loggingOut = false,
   className = "",
 }) {
   // Format "Full Name (Role)" safely across possible user object shapes
@@ -39,13 +39,13 @@ function Navbar({
       >
         {/* Brand / Logo */}
         <Link to="/feed" className="flex items-center gap-3 text-white">
-          <BrandMark
-            name={false}
-            imgClassName="h-10 w-10 rounded-full bg-white p-1 object-contain"
-          />
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white font-bold text-brand">
+            CvSU
+          </div>
+
           <div>
             <h1 className="text-base font-bold leading-tight text-white">
-              DREI
+              CvSU Bacoor
             </h1>
             <p className="text-xs text-white/80">Lost and Found Portal</p>
           </div>
@@ -93,9 +93,10 @@ function Navbar({
                 <button
                   type="button"
                   onClick={onLogout}
-                  className="rounded-md border border-white/70 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-white hover:text-brand"
+                  disabled={loggingOut}
+                  className="rounded-md border border-white/70 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-white hover:text-brand disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Logout
+                  {loggingOut ? "Logging out…" : "Logout"}
                 </button>
               )}
             </div>

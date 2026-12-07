@@ -4,11 +4,14 @@ import Alert from "../components/Alert";
 import ItemCard from "../components/ItemCard";
 import ReportModal from "../components/ReportModal";
 import { CATEGORIES } from "../constants/Categories";
+import ClaimModal from "../components/ClaimModal";
 
 const DEBOUNCE_MS = 300;
 
 function Feed() {
-  // Search and filter states
+  // Claim modal state
+  const [claimItem, setClaimItem] = useState(null);
+  // Search and filter states 
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("All");
@@ -84,7 +87,8 @@ function Feed() {
 
   // Temporary action handler
   const handleItemAction = (item) => {
-    alert(`${item.actionLabel}: ${item.name}`);
+    if (item.item_type === "Found") { setClaimItem(item); return; }
+    alert(`${item.actionLabel}: ${item.item_name}`);
   };
 
   return (
@@ -214,10 +218,12 @@ function Feed() {
       )}
 
       <ReportModal
+       
         isOpen={showReport}
         onClose={() => setShowReport(false)}
         onSuccess={() => setReloadKey((k) => k + 1)} // refresh the list after a new report
       />
+      <ClaimModal key={claimItem?.item_id ?? "closed"} item={claimItem} onClose={() => setClaimItem(null)} />
     </div>
   );
 }

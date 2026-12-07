@@ -4,6 +4,7 @@ import Alert from "../components/Alert";
 import AuthLayout, { Field } from "../components/AuthLayout";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../services/api";
+import { isAdminUser } from "../utils/roles";
 
 const EMPTY_ALERT = { type: "", message: "" };
 
@@ -34,6 +35,7 @@ export default function Login() {
       : EMPTY_ALERT,
 );
 
+  const [redirecting, setRedirecting] = useState(false);
   const { login, loading } = useAuth();
   const redirectTimerRef = useRef(null);
 
@@ -59,11 +61,12 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading || redirecting) return; // a login is already running (or finished): ignore repeat submits
     setAlert(EMPTY_ALERT);
 
     try {
-      const payload = await login({
-        email: form.email.trim().toLowerCase(),
+      const data = await login({
+        email: form.email,
         password: form.password,
         rememberMe: form.rememberMe,
       });
@@ -100,7 +103,11 @@ export default function Login() {
       });
 
       redirectTimerRef.current = setTimeout(() => {
-        navigate(targetPath, { replace: true });
+        // Back to the page they tried to open, otherwise /admin for admins and /feed for everyone else
+        const target =
+          location.state?.from?.pathname ||
+          (isAdminUser(data?.user) ? "/admin" : "/feed");
+        navigate(target, { replace: true });
       }, 800);
     } catch (error) {
       setAlert({
@@ -151,7 +158,7 @@ export default function Login() {
 
           <Link
             to="/forgot-password"
-            className="font-semibold text-blue-700 hover:underline"
+            className="font-semibold text-brand hover:underline"
           >
             Forgot password?
           </Link>
@@ -159,10 +166,10 @@ export default function Login() {
 
         <button
           type="submit"
-          disabled={loading}
-          className="w-full rounded-md bg-blue-800 py-2 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={loading || redirecting}
+          className="w-full rounded-md bg-brand py-2 text-sm font-semibold text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {loading ? "Logging in..." : "Login"}
+          {loading ? "Logging in..." : redirecting ? "Redirecting..." : "Login"}
         </button>
       </form>
 
@@ -170,7 +177,7 @@ export default function Login() {
         Don't have an account?{" "}
         <Link
           to="/register"
-          className="font-semibold text-blue-700 hover:underline"
+          className="font-semibold text-brand hover:underline"
         >
           Register here
         </Link>

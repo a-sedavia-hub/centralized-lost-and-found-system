@@ -1,11 +1,13 @@
 // src/pages/ManageItems.jsx
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getErrorMessage } from "../services/api";
 import Alert from "../components/Alert";
 import ReportModal from "../components/ReportModal";
-import { getItems, deleteItem } from "../services/adminApi";
+import { getItems, deleteItem, updateItem } from "../services/adminApi";
 import StatusBadge from "../components/StatusBadge";
 import formatDate from "../utils/formatDate";
+import EditItemModal from "../components/EditItemModal";
 
 const STATUSES = ["Unclaimed", "Claimed", "Found", "Lost"];
 
@@ -32,6 +34,10 @@ export default function ManageItems() {
 
   const [showRegister, setShowRegister] = useState(false);
 
+  // NEW: State for the Edit Modal
+  const [editing, setEditing] = useState(null);
+
+  // Load items
   const loadItems = useCallback(async () => {
     try {
       setItems(await getItems());
@@ -60,8 +66,10 @@ export default function ManageItems() {
     [items],
   );
 
+  // Filter items
   const visible = useMemo(() => {
     const q = applied.search.trim().toLowerCase();
+
     return items.filter(
       (i) =>
         (!applied.status ||
@@ -83,6 +91,7 @@ export default function ManageItems() {
 
   const applyFilter = () => setApplied({ search, status, category });
 
+  // Delete item
   const handleDelete = async (item) => {
     if (deletingId !== null) return;
     if (!window.confirm(`Delete "${item.name}"? This cannot be undone.`))
@@ -104,6 +113,7 @@ export default function ManageItems() {
 
   return (
     <div>
+      {/* Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-ink">
           Manage Inventory / Items
@@ -136,6 +146,7 @@ export default function ManageItems() {
             className={selectClass}
           >
             <option value="">All statuses</option>
+
             {STATUSES.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -148,12 +159,14 @@ export default function ManageItems() {
             className={selectClass}
           >
             <option value="">All categories</option>
+
             {categories.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
             ))}
           </select>
+
           <button
             type="button"
             onClick={applyFilter}
@@ -183,7 +196,9 @@ export default function ManageItems() {
                 ))}
               </tr>
             </thead>
+
             <tbody>
+              {/* Loading */}
               {loading && (
                 <tr>
                   <td colSpan={7} className="px-3 py-8 text-center text-muted">
@@ -212,6 +227,8 @@ export default function ManageItems() {
                   </td>
                 </tr>
               )}
+
+              {/* Item rows */}
               {visible.map((i) => (
                 <tr
                   key={i.id}
@@ -235,10 +252,16 @@ export default function ManageItems() {
                     )}
                   </td>
                   <td className="px-3 py-3 text-ink">{i.location}</td>
-                  <td className="px-3 py-3 text-ink">{formatDate(i.date)}</td>
+
+                  <td className="px-3 py-3 text-ink">
+                    {formatDate(i.date)}
+                  </td>
+
                   <td className="px-3 py-3">
                     <StatusBadge status={i.status} />
                   </td>
+
+                  {/* Actions */}
                   <td className="px-3 py-3">
                     <div className="flex flex-wrap gap-1">
                       <button type="button" className={btnSmall}>
@@ -252,6 +275,7 @@ export default function ManageItems() {
                       >
                         {deletingId === i.id ? "Deleting…" : "Delete"}
                       </button>
+
                     </div>
                   </td>
                 </tr>
@@ -261,10 +285,19 @@ export default function ManageItems() {
         </div>
       </section>
 
+      {/* Register Item Modal */}
       <ReportModal
         isOpen={showRegister}
         onClose={() => setShowRegister(false)}
         onSuccess={loadItems}
+      />
+
+      {/* NEW: Edit Item Modal */}
+      <EditItemModal
+        key={editing?.id ?? "closed"}
+        item={editing}
+        onSave={handleSave}
+        onClose={() => setEditing(null)}
       />
     </div>
   );

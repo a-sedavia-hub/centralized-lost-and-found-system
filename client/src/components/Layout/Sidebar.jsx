@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { getPendingClaimsCount } from "../../services/adminApi";
 
+
 const DEFAULT_ADMIN_ITEMS = [
   { name: "Dashboard", path: "/admin" },
   { name: "Manage Items", path: "/admin/items" },
   { name: "Claim Requests", path: "/admin/claims", showPendingBadge: true },
+  { name: "Claims", path: "/admin/claims" },
 ];
 
 function Sidebar({ items = DEFAULT_ADMIN_ITEMS, isOpen = false, onClose }) {
