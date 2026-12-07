@@ -1,17 +1,22 @@
 import { useEffect, useState } from "react";
 import api, { getErrorMessage } from "../api/axios";
 import Alert from "../components/Alert";
+import Button from "../components/Button";
 import ItemCard from "../components/ItemCard";
 import ReportModal from "../components/ReportModal";
+import Modal from "../components/Layout/Modal";
 import { CATEGORIES } from "../constants/Categories";
 import ClaimModal from "../components/ClaimModal";
 
 const DEBOUNCE_MS = 300;
+const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "http://localhost:5000";
 
 function Feed() {
   // Claim modal state
+  const [detailItem, setDetailItem] = useState(null);
   const [claimItem, setClaimItem] = useState(null);
-  // Search and filter states 
+
+  // Search and filter states
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("All");
@@ -85,11 +90,13 @@ function Feed() {
     setSelectedCategory("All");
   };
 
-  // Temporary action handler
   const handleItemAction = (item) => {
-    if (item.item_type === "Found") { setClaimItem(item); return; }
-    alert(`${item.actionLabel}: ${item.item_name}`);
+    setDetailItem(item);
   };
+
+  const detailImageUrl = detailItem?.image_url
+    ? `${API_ORIGIN}/${detailItem.image_url.replace(/^\/+/, "")}`
+    : null;
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
@@ -217,13 +224,98 @@ function Feed() {
         )
       )}
 
+      {/* Item Details Modal */}
+      <Modal
+        isOpen={Boolean(detailItem)}
+        onClose={() => setDetailItem(null)}
+        title={detailItem?.item_name || "Item Details"}
+        maxWidthClass="max-w-2xl"
+        headerClassName="bg-brand px-6 py-4 text-white"
+        closeButtonClassName="text-white/90 hover:bg-white/15 hover:text-white"
+      >
+        {detailItem && (
+          <div className="space-y-4">
+            <div className="flex h-56 items-center justify-center overflow-hidden rounded-md border border-line bg-gray-100">
+              {detailImageUrl ? (
+                <img
+                  src={detailImageUrl}
+                  alt={detailItem.item_name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="text-sm font-medium text-muted">
+                  [ IMAGE PLACEHOLDER ]
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                  detailItem.item_type === "Found"
+                    ? "bg-green-100 text-green-700"
+                    : "bg-red-100 text-red-700"
+                }`}
+              >
+                {detailItem.item_type}
+              </span>
+              <span className="text-xs text-muted">
+                {detailItem.date_reported
+                  ? `Reported ${new Date(detailItem.date_reported).toLocaleDateString()}`
+                  : ""}
+              </span>
+            </div>
+
+            <dl className="grid grid-cols-1 gap-2 rounded-md border border-line bg-page p-3 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-medium text-muted">Category</dt>
+                <dd className="font-medium text-ink">
+                  {detailItem.category || "Uncategorized"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted">Location</dt>
+                <dd className="font-medium text-ink">
+                  {detailItem.item_location || "Not specified"}
+                </dd>
+              </div>
+            </dl>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+                Description
+              </h3>
+              <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-ink">
+                {detailItem.item_description || "No description provided."}
+              </p>
+            </div>
+
+            {detailItem.item_type === "Found" && (
+              <div className="flex justify-end border-t border-line pt-4">
+                <Button
+                  onClick={() => {
+                    const target = detailItem;
+                    setDetailItem(null);
+                    setClaimItem(target);
+                  }}
+                >
+                  Claim / Inquire
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </Modal>
       <ReportModal
-       
         isOpen={showReport}
         onClose={() => setShowReport(false)}
         onSuccess={() => setReloadKey((k) => k + 1)} // refresh the list after a new report
       />
-      <ClaimModal key={claimItem?.item_id ?? "closed"} item={claimItem} onClose={() => setClaimItem(null)} />
+      <ClaimModal
+        key={claimItem?.item_id ?? "closed"}
+        item={claimItem}
+        onClose={() => setClaimItem(null)}
+      />
     </div>
   );
 }

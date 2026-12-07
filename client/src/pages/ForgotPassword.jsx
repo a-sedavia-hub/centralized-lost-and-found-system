@@ -128,7 +128,7 @@ export default function ForgotPassword() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-md bg-blue-800 py-2 text-sm font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-md bg-brand py-2 text-sm font-semibold text-white transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? "Sending..." : "Send reset instructions"}
         </button>
@@ -136,10 +136,7 @@ export default function ForgotPassword() {
 
       <p className="mt-5 text-center text-xs text-muted">
         Remembered it?{" "}
-        <Link
-          to="/login"
-          className="font-semibold text-blue-700 hover:underline"
-        >
+        <Link to="/login" className="font-semibold text-brand hover:underline">
           Back to login
         </Link>
       </p>

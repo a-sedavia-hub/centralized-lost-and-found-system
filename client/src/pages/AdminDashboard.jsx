@@ -2,22 +2,27 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getErrorMessage } from "../services/api";
 import Alert from "../components/Alert";
+import Modal from "../components/Layout/Modal";
 import ReportModal from "../components/ReportModal";
-import {
-  getItems,
-  deleteItem,
-  getPendingClaimsCount,
-} from "../services/adminApi";
+import { getItems, getPendingClaimsCount } from "../services/adminApi";
 import StatusBadge from "../components/StatusBadge";
 import formatDate from "../utils/formatDate";
 
 const PAGE_SIZE = 5;
 const STATUSES = ["Unclaimed", "Claimed", "Found", "Lost"];
+const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "http://localhost:5000";
 
 const btnSecondary =
   "rounded-md border border-line px-3 py-2 text-sm font-medium text-ink transition hover:bg-brand-light hover:text-brand";
 const btnSmall =
   "rounded border border-line px-2 py-1 text-xs font-medium text-ink transition hover:bg-brand-light hover:text-brand disabled:cursor-not-allowed disabled:opacity-40";
+
+function resolveRecordImage(record) {
+  const raw = record?.image_url || record?.imageUrl || record?.image;
+  if (!raw) return null;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return `${API_ORIGIN}/${String(raw).replace(/^\/+/, "")}`;
+}
 
 export default function AdminDashboard() {
   const [items, setItems] = useState([]);
@@ -34,6 +39,7 @@ export default function AdminDashboard() {
   const [page, setPage] = useState(1);
 
   const [showRegister, setShowRegister] = useState(false);
+  const [previewItem, setPreviewItem] = useState(null);
 
   const loadData = useCallback(async () => {
     // The items table must not fail just because the claims count did.
@@ -48,7 +54,9 @@ export default function AdminDashboard() {
       setError("");
     } else {
       setLoadFailed(true);
-      setError(getErrorMessage(itemsResult.reason, "Could not load item records."));
+      setError(
+        getErrorMessage(itemsResult.reason, "Could not load item records."),
+      );
     }
 
     if (pendingResult.status === "fulfilled") {
@@ -143,29 +151,7 @@ export default function AdminDashboard() {
     URL.revokeObjectURL(url);
   };
 
-  const handleDelete = async (item) => {
-    if (deletingId !== null) return;
-    if (!window.confirm(`Delete "${item.name}"? This cannot be undone.`))
-      return;
-
-    setError("");
-    setDeletingId(item.id);
-    try {
-      await deleteItem(item.id);
-      setItems((prev) => prev.filter((i) => i.id !== item.id));
-
-      // Deleting an item can remove its pending claims, so refresh the stat card
-      // and the sidebar badge.
-      window.dispatchEvent(new Event("claims:changed"));
-      getPendingClaimsCount()
-        .then(setPendingClaims)
-        .catch(() => {});
-    } catch (err) {
-      setError(getErrorMessage(err, "Could not delete the item."));
-    } finally {
-      setDeletingId(null);
-    }
-  };
+  const previewImageUrl = resolveRecordImage(previewItem);
 
   return (
     <div>
@@ -249,7 +235,7 @@ export default function AdminDashboard() {
                   "Status",
                   "Reported by",
                   "Date",
-                  "Actions",
+                  "Action",
                 ].map((h) => (
                   <th key={h} className="px-4 py-3 font-semibold">
                     {h}
@@ -324,19 +310,12 @@ export default function AdminDashboard() {
                   <td className="px-4 py-3 text-ink">{formatDate(r.date)}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">
-                      <button type="button" className={btnSmall}>
-                        Edit
-                      </button>
-                      <button type="button" className={btnSmall}>
-                        View
-                      </button>
                       <button
                         type="button"
-                        onClick={() => handleDelete(r)}
-                        disabled={deletingId !== null}
+                        onClick={() => setPreviewItem(r)}
                         className={btnSmall}
                       >
-                        {deletingId === r.id ? "Deleting…" : "Delete"}
+                        View
                       </button>
                     </div>
                   </td>
@@ -387,6 +366,95 @@ export default function AdminDashboard() {
           </div>
         </div>
       </section>
+
+      {/* Item Preview Modal */}
+      <Modal
+        isOpen={Boolean(previewItem)}
+        onClose={() => setPreviewItem(null)}
+        title={previewItem?.name || "Item Details"}
+        maxWidthClass="max-w-2xl"
+        headerClassName="bg-brand px-6 py-4 text-white"
+        closeButtonClassName="text-white/90 hover:bg-white/15 hover:text-white"
+      >
+        {previewItem && (
+          <div className="space-y-4">
+            <div className="flex h-56 items-center justify-center overflow-hidden rounded-md border border-line bg-gray-100">
+              {previewImageUrl ? (
+                <img
+                  src={previewImageUrl}
+                  alt={previewItem.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="text-sm font-medium text-muted">
+                  [ IMAGE PLACEHOLDER ]
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {previewItem.type && (
+                  <span
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold ${
+                      previewItem.type === "Found"
+                        ? "bg-green-100 text-green-700"
+                        : "bg-red-100 text-red-700"
+                    }`}
+                  >
+                    {previewItem.type}
+                  </span>
+                )}
+                <StatusBadge status={previewItem.status} />
+              </div>
+              <span className="text-xs text-muted">
+                {previewItem.date
+                  ? `Reported ${formatDate(previewItem.date)}`
+                  : ""}
+              </span>
+            </div>
+
+            <dl className="grid grid-cols-1 gap-3 rounded-md border border-line bg-page p-3 text-sm sm:grid-cols-3">
+              <div>
+                <dt className="text-xs font-medium text-muted">Record ID</dt>
+                <dd className="font-medium text-ink">
+                  {previewItem.code ?? `ITM-${previewItem.id}`}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted">Category</dt>
+                <dd className="font-medium text-ink">
+                  {previewItem.category || "Uncategorized"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted">Location</dt>
+                <dd className="font-medium text-ink">
+                  {previewItem.location || "Not specified"}
+                </dd>
+              </div>
+            </dl>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+                Description
+              </h3>
+              <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-ink">
+                {previewItem.detail || "No description provided."}
+              </p>
+            </div>
+
+            {previewItem.reportedBy && (
+              <p className="border-t border-line pt-3 text-xs text-muted">
+                Reported by:{" "}
+                <span className="font-medium text-ink">
+                  {previewItem.reportedBy}
+                </span>
+              </p>
+            )}
+          </div>
+        )}
+      </Modal>
 
       <ReportModal
         isOpen={showRegister}

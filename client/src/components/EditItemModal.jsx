@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { getErrorMessage } from "../api/axios";
 import { CATEGORIES } from "../constants/Categories";
@@ -13,9 +12,10 @@ function toForm(item = {}) {
     item_name: item.item_name ?? "",
     category: item.category ?? CATEGORIES[0],
     item_location: item.item_location ?? "",
-    item_description: item.item_description ?? "",
-    item_type: item.item_type ?? "Found",
-    item_status: item.item_status ?? "Unclaimed",
+    item_description:
+      item.item_description ?? item.detail ?? item.item_description ?? "",
+    item_type: item.item_type ?? item.type ?? "Found",
+    item_status: item.item_status ?? item.status ?? "Unclaimed",
   };
 }
 
@@ -49,8 +49,7 @@ function validate(values) {
   }
 
   if (values.item_description.trim().length > 1000) {
-    errors.item_description =
-      "Description must not exceed 1000 characters.";
+    errors.item_description = "Description must not exceed 1000 characters.";
   }
 
   if (!CATEGORIES.includes(values.category)) {
@@ -75,11 +74,7 @@ function validate(values) {
  * onClose = close modal callback
  */
 
-export default function EditItemModal({
-  item,
-  onSave,
-  onClose,
-}) {
+export default function EditItemModal({ item, onSave, onClose }) {
   const [initial] = useState(() => toForm(item ?? {}));
 
   const [values, setValues] = useState(initial);
@@ -91,8 +86,7 @@ export default function EditItemModal({
 
   // Check if there are changes
   const dirty =
-    JSON.stringify(clean(values)) !==
-    JSON.stringify(clean(initial));
+    JSON.stringify(clean(values)) !== JSON.stringify(clean(initial));
 
   // Keep existing/custom categories selectable
   const categories = CATEGORIES.includes(values.category)
@@ -131,9 +125,7 @@ export default function EditItemModal({
     const firstInvalid = Object.keys(found)[0];
 
     if (firstInvalid) {
-      document
-        .getElementById(`edit-${firstInvalid}`)
-        ?.focus();
+      document.getElementById(`edit-${firstInvalid}`)?.focus();
 
       return;
     }
@@ -146,13 +138,9 @@ export default function EditItemModal({
 
       // Close modal after successful update
       onClose?.();
-
     } catch (err) {
       setError(
-        getErrorMessage(
-          err,
-          "Unable to save the changes. Please try again."
-        )
+        getErrorMessage(err, "Unable to save the changes. Please try again."),
       );
 
       setSaving(false);

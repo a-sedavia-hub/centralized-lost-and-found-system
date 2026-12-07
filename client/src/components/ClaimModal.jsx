@@ -63,7 +63,8 @@ export default function ClaimModal({ item, onClose, onSuccess }) {
       setAlert({
         type: "success",
         message:
-          res.data?.message || "Claim submitted! An admin will review your proof.",
+          res.data?.message ||
+          "Claim submitted! An admin will review your proof.",
       });
       onSuccess?.(res.data);
       timerRef.current = setTimeout(() => onClose?.(), 1500);
@@ -89,7 +90,9 @@ export default function ClaimModal({ item, onClose, onSuccess }) {
       isOpen
       onClose={onClose}
       title="Claim Verification"
-      maxWidthClass="max-w-xl"
+      maxWidthClass="max-w-2xl"
+      headerClassName="bg-brand px-6 py-4 text-white"
+      closeButtonClassName="text-white/90 hover:bg-white/15 hover:text-white"
       disableClose={submitting && !filed}
     >
       {/* Item being claimed */}

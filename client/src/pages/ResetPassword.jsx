@@ -128,7 +128,7 @@ export default function ResetPassword() {
         Code expired?{" "}
         <Link
           to="/forgot-password"
-          className="font-semibold text-blue-700 hover:underline"
+          className="font-semibold text-brand hover:underline"
         >
           Request a new one
         </Link>

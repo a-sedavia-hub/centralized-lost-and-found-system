@@ -8,7 +8,6 @@ import { isAdminUser } from "../utils/roles";
 
 const EMPTY_ALERT = { type: "", message: "" };
 
-
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -22,18 +21,18 @@ export default function Login() {
     rememberMe: false,
   });
   const [alert, setAlert] = useState(
-  justRegistered
-    ? {
-        type: "success",
-        message: "Account created! Please log in with your new account.",
-      }
-    : justReset
+    justRegistered
       ? {
           type: "success",
-          message: "Password updated! Log in with your new password.",
+          message: "Account created! Please log in with your new account.",
         }
-      : EMPTY_ALERT,
-);
+      : justReset
+        ? {
+            type: "success",
+            message: "Password updated! Log in with your new password.",
+          }
+        : EMPTY_ALERT,
+  );
 
   const [redirecting, setRedirecting] = useState(false);
   const { login, loading } = useAuth();
@@ -72,10 +71,10 @@ export default function Login() {
       });
 
       const loggedInUser =
-        payload?.user ||
-        payload?.data?.user ||
-        (payload?.id || payload?.email || payload?.full_name || payload?.name
-          ? payload
+        data?.user ||
+        data?.data?.user ||
+        (data?.id || data?.email || data?.full_name || data?.name
+          ? data
           : null);
 
       const role = String(

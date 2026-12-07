@@ -2,22 +2,27 @@ import { useCallback, useEffect, useState } from "react";
 import { getErrorMessage } from "../services/api";
 import { getClaims, decideClaim } from "../services/adminApi";
 import Alert from "../components/Alert";
+import Button from "../components/Button";
+import Modal from "../components/Layout/Modal";
 import StatusBadge from "../components/StatusBadge";
 import formatDate from "../utils/formatDate";
-import { notifyClaimsChanged } from "../utils/syncEvents";
 
 const FILTERS = ["All", "Pending", "Approved", "Rejected"];
 
 export default function ClaimRequests() {
   const [claims, setClaims] = useState([]);
+  const [filter, setFilter] = useState("All");
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busyAction, setBusyAction] = useState({ id: null, decision: null });
+  const [decision, setDecision] = useState(null);
 
   // While any decision is saving, every card's buttons stay locked, because
   // approving one claim can change the others for the same item.
   const anyBusy = busyAction.id !== null;
+  const busyId = busyAction.id;
 
   const loadClaims = useCallback(async () => {
     try {
@@ -61,6 +66,7 @@ export default function ClaimRequests() {
       setClaims((prev) =>
         prev.map((c) => (c.id === id ? { ...c, status } : c)),
       );
+      setNotice(`Claim marked as ${status.toLowerCase()}.`);
       // Tells the sidebar to refresh its pending-claims badge.
       window.dispatchEvent(new Event("claims:changed"));
       // Pull the server's version in case the decision changed other claims.
@@ -80,13 +86,25 @@ export default function ClaimRequests() {
     }
   };
 
+  const confirmDecision = async () => {
+    if (!decision || anyBusy) return;
+    const { claim, status } = decision;
+    await decide(claim.id, status);
+    setDecision(null);
+  };
+
   // Pending claims first, then decided ones.
   const sorted = [...claims].sort(
     (a, b) =>
       Number(String(b.status).toLowerCase() === "pending") -
       Number(String(a.status).toLowerCase() === "pending"),
   );
-  const visible = filter === "All" ? sorted : sorted.filter((c) => c.status === filter);
+  const visible =
+    filter === "All"
+      ? sorted
+      : sorted.filter(
+          (c) => String(c.status).toLowerCase() === filter.toLowerCase(),
+        );
   const approving = decision?.status === "Approved";
 
   return (
@@ -98,13 +116,20 @@ export default function ClaimRequests() {
       <Alert type="error" message={error} onClose={() => setError("")} />
 
       {notice && (
-        <p role="status" className="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+        <p
+          role="status"
+          className="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
+        >
           {notice}
         </p>
       )}
 
       {/* Show all claims or only one status */}
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter claims by status">
+      <div
+        className="mb-4 flex flex-wrap gap-2"
+        role="group"
+        aria-label="Filter claims by status"
+      >
         {FILTERS.map((name) => (
           <Button
             key={name}
@@ -133,7 +158,7 @@ export default function ClaimRequests() {
         </p>
       )}
 
-      {!loading && !loadFailed && sorted.length === 0 && (
+      {!loading && !loadFailed && visible.length === 0 && (
         <p className="rounded-lg border border-dashed border-line bg-surface p-6 text-sm text-muted">
           {claims.length === 0
             ? "No claim requests yet. New claims will appear here for verification."
@@ -142,7 +167,7 @@ export default function ClaimRequests() {
       )}
 
       <div className="flex max-w-2xl flex-col gap-4">
-        {sorted.map((c) => {
+        {visible.map((c) => {
           const isPending = String(c.status).toLowerCase() === "pending";
           const isSavingApprove =
             busyAction.id === c.id && busyAction.decision === "Approved";
