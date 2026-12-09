@@ -8,10 +8,21 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const db = require("./config/db");
 
+const isProduction = process.env.NODE_ENV === "production";
+const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/$/, "")); // Remove trailing slashes
+
 // Middleware Setup
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: function (origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(null, false);
+      }
+    },
     credentials: true,
   }),
 );
@@ -26,12 +37,12 @@ app.use(
   session({
     secret: process.env.SESSION_SECRET || "cvsu_lost_and_found_secret_key",
     resave: false,
-    saveUninitialized: true, // Change to true so the session object is initialized immediately
+    saveUninitialized: false, // Change to true so the session object is initialized immediately
     proxy: true,
     cookie: {
-      secure: false,
+      secure: isProduction, // Set to true in production for HTTPS
       httpOnly: true,
-      sameSite: "lax", // Recommended for cross-port requests on localhost
+      sameSite: isProduction ? "none" : "lax", // Use 'none' for cross-site cookies in production
       maxAge: 1000 * 60 * 60 * 24, // 1 day
     },
   }),
