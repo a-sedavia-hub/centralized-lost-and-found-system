@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import api, { getErrorMessage } from "../api/axios";
 import AuthLayout from "./AuthLayout";
-import { CATEGORIES } from "../contants/Categories";
+import { CATEGORIES } from "../constants/Categories";
 
 const REPORT_TYPES = [
   { label: "I Lost an Item", value: "Lost" },
