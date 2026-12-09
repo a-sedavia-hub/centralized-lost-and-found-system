@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import api, { getErrorMessage } from "../api/axios";
 import AuthLayout from "./AuthLayout";
+import { CATEGORIES } from "../contants/Categories";
 
 const REPORT_TYPES = [
   { label: "I Lost an Item", value: "Lost" },
@@ -15,7 +16,7 @@ const INITIAL_VALUES = {
   reportType: "Lost",
   itemName: "",
   category: "Electronics / Gadgets",
-  location: "",
+  location: CATEGORIES[0] || "",
   description: "",
   secretMark: "",
 };
