@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import api, { getErrorMessage } from "../api/axios";
 import AuthLayout from "./AuthLayout";
+import { CATEGORIES } from "../constants/Categories";
 
 const REPORT_TYPES = [
   { label: "I Lost an Item", value: "Lost" },
@@ -14,7 +15,7 @@ const MAX_IMAGE_MB = 5;
 const INITIAL_VALUES = {
   reportType: "Lost",
   itemName: "",
-  category: "Electronics / Gadgets",
+  category: CATEGORIES[0] || "",
   location: "",
   description: "",
   secretMark: "",
