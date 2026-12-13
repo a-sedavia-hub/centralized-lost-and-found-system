@@ -4,11 +4,14 @@ import Alert from "../components/Alert";
 import AuthLayout, { Field } from "../components/AuthLayout";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../services/api";
+import { usePageTitle } from "../components/hooks/usePageTitle";
 
 const EMPTY_ALERT = { type: "", message: "" };
 const MIN_PASSWORD_LENGTH = 8;
 
 export default function ResetPassword() {
+  usePageTitle("Reset Password | DREI");
+
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { resetPassword } = useAuth();
