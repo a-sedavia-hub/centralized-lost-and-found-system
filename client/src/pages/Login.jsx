@@ -5,10 +5,13 @@ import AuthLayout, { Field } from "../components/AuthLayout";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../services/api";
 import { isAdminUser } from "../utils/roles";
+import { usePageTitle } from "../components/hooks/usePageTitle";
 
 const EMPTY_ALERT = { type: "", message: "" };
 
 export default function Login() {
+  usePageTitle("Login | DREI"); // Page title
+  
   const navigate = useNavigate();
   const location = useLocation();
 

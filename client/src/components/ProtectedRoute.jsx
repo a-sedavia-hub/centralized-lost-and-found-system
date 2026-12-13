@@ -10,7 +10,6 @@ import { useAuth } from "../context/AuthContext";
 export default function ProtectedRoute({ children, adminOnly = false }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  const role = String(user.user_role ?? user.role ?? "").toLowerCase();
 
   // Still checking the session cookie (page refresh) -> don't redirect yet
   if (loading) {
@@ -20,6 +19,9 @@ export default function ProtectedRoute({ children, adminOnly = false }) {
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
+
+  const rawRole = user.user_role ?? user.role ?? "";
+  const role = String(rawRole).trim().toLowerCase();
 
   if (adminOnly && role !== "admin") {
     return <Navigate to="/feed" replace />;

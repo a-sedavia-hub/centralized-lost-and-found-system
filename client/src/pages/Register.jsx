@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../services/api";
 import Alert from "../components/Alert";
 import AuthLayout, { Field } from "../components/AuthLayout";
+import { usePageTitle } from "../components/hooks/usePageTitle";
 
 const EMAIL_DOMAIN = "@cvsu.edu.ph"; // must match the rule in server/routes/authRoutes.js
 const INITIAL_VALUES = { fullName: "", email: "", password: "" };
@@ -62,6 +63,8 @@ function validateAll(values) {
 }
 
 export default function Register() {
+  usePageTitle("Register | DREI"); // Page title
+  
   const { user, register, login } = useAuth();
   const navigate = useNavigate();
 

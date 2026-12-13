@@ -7,6 +7,7 @@ import ReportModal from "../components/ReportModal";
 import { getItems, getPendingClaimsCount } from "../services/adminApi";
 import StatusBadge from "../components/StatusBadge";
 import formatDate from "../utils/formatDate";
+import { usePageTitle } from "../components/hooks/usePageTitle";
 
 const PAGE_SIZE = 5;
 const STATUSES = ["Unclaimed", "Claimed", "Found", "Lost"];
@@ -28,6 +29,8 @@ function resolveRecordImage(record) {
 }
 
 export default function AdminDashboard() {
+  usePageTitle("Admin Dashboard | DREI"); // Page title
+  
   const [items, setItems] = useState([]);
   // null = not loaded (or failed to load); shows a dash instead of a false "0".
   const [pendingClaims, setPendingClaims] = useState(null);

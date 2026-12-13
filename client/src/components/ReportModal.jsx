@@ -15,8 +15,8 @@ const MAX_IMAGE_MB = 5;
 const INITIAL_VALUES = {
   reportType: "Lost",
   itemName: "",
-  category: "",
-  location: CATEGORIES[0] || "",
+  category: CATEGORIES[0] || "",
+  location: "",
   description: "",
   secretMark: "",
 };

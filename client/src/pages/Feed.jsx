@@ -7,6 +7,8 @@ import ReportModal from "../components/ReportModal";
 import Modal from "../components/Layout/Modal";
 import { CATEGORIES } from "../constants/Categories";
 import ClaimModal from "../components/ClaimModal";
+import { usePageTitle } from "../components/hooks/usePageTitle";
+
 
 const DEBOUNCE_MS = 300;
 const API_ORIGIN = (
@@ -15,6 +17,8 @@ const API_ORIGIN = (
   "http://localhost:5000").replace(/\/api\/?$/, "");
 
 function Feed() {
+  usePageTitle("Campus Item Feed | DREI"); // Page title
+  
   // Claim modal state
   const [detailItem, setDetailItem] = useState(null);
   const [claimItem, setClaimItem] = useState(null);

@@ -53,6 +53,7 @@ app.use("/uploads", express.static("uploads"));
 
 // Routes
 app.use("/api/auth", require("./routes/authRoutes"));
+app.use("/api/auth", require("./routes/passwordresetRoutes"));
 app.use("/api/items", require("./routes/itemRoutes"));
 app.use("/api/claims", require("./routes/claimRoutes"));
 app.use("/api/admin", require("./routes/adminRoutes"));
