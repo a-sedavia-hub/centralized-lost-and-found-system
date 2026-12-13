@@ -20,8 +20,8 @@ function Layout({ children, showSidebar = false }) {
     if (loggingOut) return; // ignore double clicks
     setLoggingOut(true);
     try {
-      await logout();
       navigate("/login", { replace: true });
+      await logout();
     } finally {
       setLoggingOut(false);
     }

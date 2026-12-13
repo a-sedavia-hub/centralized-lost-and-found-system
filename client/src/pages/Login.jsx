@@ -90,7 +90,7 @@ export default function Login() {
         !fromPath.startsWith("//") &&
         fromPath !== "/login" &&
         fromPath !== "/register" &&
-        (!fromPath.startsWith("/admin") || isAdmin);
+        (isAdmin ? fromPath.startsWith("/admin") : !fromPath.startsWith("/admin"));
 
       const targetPath = canRedirectToFrom
         ? `${fromPath}${fromLocation?.search || ""}`
