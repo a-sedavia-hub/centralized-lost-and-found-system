@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
+import BrandMark from "../BrandMark";
 
-const DEFAULT_LINKS = [{ label: "Home", to: "/feed", end: true }];
+const DEFAULT_LINKS = [];
 
 function Navbar({
   navLinks = DEFAULT_LINKS,
@@ -11,10 +12,9 @@ function Navbar({
   onAuthClick,
   user = null,
   onLogout,
-  loggingOut = false,
   className = "",
 }) {
-  // Format "Full Name (Role)" safely across possible user object shapes
+  
   const displayName =
     user?.full_name ||
     user?.fullName ||
@@ -39,17 +39,13 @@ function Navbar({
       >
         {/* Brand / Logo */}
         <Link to="/feed" className="flex items-center gap-3 text-white">
-          <div className="h-10 w-10 rounded-full bg-white overflow-hidden flex items-center justify-center">
-            <img
-              src="cvsu.logo.png"
-              alt="CvSU Logo"
-              className="h-full w-full object-cover scale-125"
-            />
-          </div>
-
+          <BrandMark
+            name={false}
+            imgClassName="h-10 w-10 rounded-full bg-white p-1 object-contain"
+          />
           <div>
             <h1 className="text-base font-bold leading-tight text-white">
-              CvSU Bacoor
+              DREI
             </h1>
             <p className="text-xs text-white/80">Lost and Found Portal</p>
           </div>
@@ -97,10 +93,9 @@ function Navbar({
                 <button
                   type="button"
                   onClick={onLogout}
-                  disabled={loggingOut}
-                  className="rounded-md border border-white/70 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-white hover:text-brand disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-md border border-white/70 px-4 py-1.5 text-sm font-medium text-white transition hover:bg-white hover:text-brand"
                 >
-                  {loggingOut ? "Logging out…" : "Logout"}
+                  Logout
                 </button>
               )}
             </div>
