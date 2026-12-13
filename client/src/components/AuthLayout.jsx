@@ -5,6 +5,7 @@ import BrandMark from "./BrandMark";
 import Alert from "./Alert";
 import Modal from "./Layout/Modal";
 import { CATEGORIES } from "../constants/Categories";
+import CampusBackground from "./CampusBackground";
 
 const REPORT_TYPES = [
   { label: "I Lost an Item", value: "Lost" },
@@ -147,10 +148,12 @@ export default function AuthLayout({
     return <EditItemFormLayout {...editItemProps} />;
   }
 
-  // Login and Register layout
+  // Login, Register, Forgot Password, and Reset Password layout
   return (
-    <div className="flex min-h-screen items-center justify-center bg-page px-4 py-8">
-      <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-md">
+    <div className="relative flex min-h-screen items-center justify-center bg-page px-4 py-8">
+      <CampusBackground washClass="" photoOpacityClass="opacity-25" />
+
+      <div className="relative z-10 w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-xl">
         <div className="mb-6 flex flex-col items-center text-center">
           <BrandMark
             className="flex-col gap-2"

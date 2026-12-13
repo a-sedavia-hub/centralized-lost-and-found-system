@@ -133,7 +133,7 @@ function Feed() {
           e.preventDefault();
           setDebouncedSearch(searchTerm); // Enter searches immediately
         }}
-        className="flex flex-col gap-3 sm:flex-row sm:items-center"
+        className="grid w-full grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_12.5rem_11rem_auto] sm:items-center"
       >
         {/* Search Bar */}
         <input
@@ -142,7 +142,7 @@ function Feed() {
           placeholder="Search items (name, location, description)..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full rounded-md border border-line bg-surface px-4 py-2 text-sm outline-none transition focus:border-brand sm:max-w-md"
+          className="w-full rounded-md border border-line bg-surface px-4 py-2 text-sm outline-none transition focus:border-brand"
         />
 
         {/* Category Filter */}
@@ -150,7 +150,7 @@ function Feed() {
           aria-label="Category"
           value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value)}
-          className="rounded-md border border-line bg-surface px-4 py-2 text-sm outline-none focus:border-brand"
+          className="w-full rounded-md border border-line bg-surface px-4 py-2 text-sm outline-none focus:border-brand"
         >
           <option value="All">All Categories</option>
           {CATEGORIES.map((c) => (
@@ -165,7 +165,7 @@ function Feed() {
           aria-label="Status"
           value={selectedStatus}
           onChange={(e) => setSelectedStatus(e.target.value)}
-          className="rounded-md border border-line bg-surface px-4 py-2 text-sm outline-none focus:border-brand"
+          className="w-full rounded-md border border-line bg-surface px-4 py-2 text-sm outline-none focus:border-brand"
         >
           <option value="All">All Status</option>
           <option value="Lost">Lost</option>
@@ -176,13 +176,13 @@ function Feed() {
           <button
             type="button"
             onClick={clearFilters}
-            className="text-sm font-semibold text-brand hover:underline"
+            className="whitespace-nowrap text-sm font-semibold text-brand hover:underline"
           >
             Clear filters
           </button>
         )}
       </form>
-
+    
       {/* Error from the server */}
       {error && !loading && (
         <div>
