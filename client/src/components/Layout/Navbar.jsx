@@ -39,8 +39,12 @@ function Navbar({
       >
         {/* Brand / Logo */}
         <Link to="/feed" className="flex items-center gap-3 text-white">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white font-bold text-brand">
-            CvSU
+          <div className="h-10 w-10 rounded-full bg-white overflow-hidden flex items-center justify-center">
+            <img
+              src="cvsu.logo.png"
+              alt="CvSU Logo"
+              className="h-full w-full object-cover scale-125"
+            />
           </div>
 
           <div>
