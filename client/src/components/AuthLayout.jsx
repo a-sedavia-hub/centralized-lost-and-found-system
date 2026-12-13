@@ -151,7 +151,7 @@ export default function AuthLayout({
   // Login, Register, Forgot Password, and Reset Password layout
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-page px-4 py-8">
-      <CampusBackground washClass="" photoOpacityClass="opacity-25" />
+      <CampusBackground washClass="" />
 
       <div className="relative z-10 w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-xl">
         <div className="mb-6 flex flex-col items-center text-center">

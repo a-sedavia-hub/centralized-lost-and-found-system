@@ -141,6 +141,24 @@ async function decideClaim(req, res, decision) {
         "UPDATE item SET item_status = 'Claimed' WHERE item_id = ?",
         [itemId],
       );
+
+      // Fetch the approved claimant and item name for the notification message
+      const [[approvedClaim]] = await conn.query(
+        `SELECT c.claimant_id, i.item_name
+         FROM claim c
+         JOIN item i ON i.item_id = c.item_id
+         WHERE c.claim_id = ?`,
+        [claimId],
+      );
+
+      // Find other pending claims on this item before rejecting them
+      const [otherPendingClaims] = await conn.query(
+        `SELECT claim_id, claimant_id
+         FROM claim
+         WHERE item_id = ? AND claim_id <> ? AND claim_status = 'Pending'`,
+        [itemId, claimId],
+      );
+
       // The item now has an owner, so other pending claims on it can't be approved.
       const [other] = await conn.query(
         `UPDATE claim SET claim_status = 'Rejected'
@@ -148,6 +166,43 @@ async function decideClaim(req, res, decision) {
         [itemId, claimId],
       );
       autoRejected = other.affectedRows;
+
+      if (approvedClaim) {
+        const approveMessage = `Your claim request for "${approvedClaim.item_name}" has been approved by an admin. Please, go to the admin office for claiming the item.`;
+        await conn.query(
+          `INSERT INTO notification (user_id, notification_message, is_read)
+           VALUES (?, ?, FALSE)`,
+          [approvedClaim.claimant_id, approveMessage],
+        );
+
+        // Optional: notify other pending claimants that the item was claimed
+        for (const otherClaim of otherPendingClaims) {
+          const closedMessage = `Your claim request for "${approvedClaim.item_name}" was not selected because another claim for the item was approved.`;
+          await conn.query(
+            `INSERT INTO notification (user_id, notification_message, is_read)
+             VALUES (?, ?, FALSE)`,
+            [otherClaim.claimant_id, closedMessage],
+          );
+        }
+      }
+    } else {
+      // Manual rejection of this specific claim
+      const [[rejectedClaim]] = await conn.query(
+        `SELECT c.claimant_id, i.item_name
+         FROM claim c
+         JOIN item i ON i.item_id = c.item_id
+         WHERE c.claim_id = ?`,
+        [claimId],
+      );
+
+      if (rejectedClaim) {
+        const rejectMessage = `Your claim request for "${rejectedClaim.item_name}" was rejected by an admin.`;
+        await conn.query(
+          `INSERT INTO notification (user_id, notification_message, is_read)
+           VALUES (?, ?, FALSE)`,
+          [rejectedClaim.claimant_id, rejectMessage],
+        );
+      }
     }
 
     await conn.commit();

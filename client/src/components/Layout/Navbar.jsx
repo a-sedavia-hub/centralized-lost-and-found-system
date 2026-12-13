@@ -1,6 +1,218 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
+import api from "../../api/axios";
+import { isAdminUser } from "../../utils/roles";
 
-const DEFAULT_LINKS = [{ label: "Home", to: "/feed", end: true }];
+const DEFAULT_LINKS = [];
+
+function BellIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </svg>
+  );
+}
+
+function NotificationMenu({ user }) {
+  const [open, setOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const menuRef = useRef(null);
+
+  const isAdmin = isAdminUser(user);
+
+  const fetchNotifications = useCallback(async () => {
+    if (!user || isAdmin) return;
+    setLoading(true);
+    try {
+      const { data } = await api.get("/notifications");
+      const list = Array.isArray(data?.notifications) ? data.notifications : [];
+      setNotifications(list);
+      setUnreadCount(
+        typeof data?.unreadCount === "number"
+          ? data.unreadCount
+          : list.filter((item) => !item.is_read).length,
+      );
+    } catch {
+      // keep existing UI state if polling/fetch fails
+    } finally {
+      setLoading(false);
+    }
+  }, [user, isAdmin]);
+
+  useEffect(() => {
+    if (!user || isAdmin) {
+      setNotifications([]);
+      setUnreadCount(0);
+      setOpen(false);
+      return;
+    }
+
+    fetchNotifications();
+    const interval = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(interval);
+  }, [user, isAdmin, fetchNotifications]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleOutsideClick = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
+
+  if (!user || isAdmin) return null;
+
+  const handleToggleOpen = () => {
+    const nextOpen = !open;
+    setOpen(nextOpen);
+    if (nextOpen) {
+      fetchNotifications();
+    }
+  };
+
+  const handleMarkOneRead = async (notif) => {
+    if (notif.is_read) return;
+
+    setNotifications((prev) =>
+      prev.map((item) =>
+        item.notification_id === notif.notification_id
+          ? { ...item, is_read: true }
+          : item,
+      ),
+    );
+    setUnreadCount((prev) => Math.max(0, prev - 1));
+
+    try {
+      await api.patch(`/notifications/${notif.notification_id}/read`);
+    } catch {
+      fetchNotifications();
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    if (unreadCount === 0) return;
+
+    setNotifications((prev) => prev.map((item) => ({ ...item, is_read: true })));
+    setUnreadCount(0);
+
+    try {
+      await api.patch("/notifications/read-all");
+    } catch {
+      fetchNotifications();
+    }
+  };
+
+  return (
+    <div ref={menuRef} className="relative">
+      <button
+        type="button"
+        onClick={handleToggleOpen}
+        aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
+        aria-expanded={open}
+        className="relative flex h-9 w-9 items-center justify-center rounded-md border border-white/70 text-white transition hover:bg-white/15"
+      >
+        <BellIcon />
+        {unreadCount > 0 && (
+          <span className="absolute -right-1.5 -top-1.5 flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Notifications"
+          className="absolute right-0 mt-2 w-80 overflow-hidden rounded-lg border border-line bg-surface text-ink shadow-xl sm:w-96"
+        >
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <h2 className="text-sm font-bold text-ink">Notifications</h2>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllRead}
+                className="text-xs font-semibold text-brand hover:underline"
+              >
+                Mark all read
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-80 overflow-y-auto divide-y divide-line">
+            {loading && notifications.length === 0 ? (
+              <p className="p-4 text-center text-xs text-muted">
+                Loading notifications…
+              </p>
+            ) : notifications.length === 0 ? (
+              <p className="p-6 text-center text-xs text-muted">
+                No notifications yet.
+              </p>
+            ) : (
+              notifications.map((notif) => (
+                <button
+                  key={notif.notification_id}
+                  type="button"
+                  onClick={() => handleMarkOneRead(notif)}
+                  className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-page ${
+                    notif.is_read ? "bg-surface" : "bg-brand/5"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                      notif.is_read ? "bg-transparent" : "bg-brand"
+                    }`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className={`text-xs leading-relaxed ${
+                        notif.is_read
+                          ? "font-normal text-muted"
+                          : "font-semibold text-ink"
+                      }`}
+                    >
+                      {notif.notification_message}
+                    </p>
+                    {notif.date_created && (
+                      <p className="mt-1 text-[11px] text-muted">
+                        {new Date(notif.date_created).toLocaleString()}
+                      </p>
+                    )}
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Navbar({
   navLinks = DEFAULT_LINKS,
@@ -14,7 +226,6 @@ function Navbar({
   loggingOut = false,
   className = "",
 }) {
-  // Format "Full Name (Role)" safely across possible user object shapes
   const displayName =
     user?.full_name ||
     user?.fullName ||
@@ -39,11 +250,11 @@ function Navbar({
       >
         {/* Brand / Logo */}
         <Link to="/feed" className="flex items-center gap-3 text-white">
-          <div className="h-10 w-10 rounded-full bg-white overflow-hidden flex items-center justify-center">
+          <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-white">
             <img
-              src="cvsu.logo.png"
+              src="/cvsu.logo.png"
               alt="CvSU Logo"
-              className="h-full w-full object-cover scale-125"
+              className="h-full w-full scale-125 object-cover"
             />
           </div>
 
@@ -92,6 +303,8 @@ function Navbar({
                   <span className="text-white/80">{displayRole}</span>
                 )}
               </span>
+
+              <NotificationMenu user={user} />
 
               {onLogout && (
                 <button

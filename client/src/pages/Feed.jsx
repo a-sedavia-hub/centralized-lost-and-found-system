@@ -297,6 +297,16 @@ function Feed() {
               </p>
             </div>
 
+            <div className="rounded-md border border-dotted bg-page px-3.5 py-2.5 text-xs leading-relaxed text-muted">
+              <span className="font-semibold text-ink">Note:</span> For any
+              updates, sightings, or handover concerns regarding this item,
+              please report directly to the{" "}
+              <span className="font-semibold text-brand">
+                CvSU Bacoor Lost & Found Admin
+              </span>{" "}
+              office so they can verify and assist you.
+            </div>
+
             {detailItem.item_type === "Found" && (
               <div className="flex justify-end border-t border-line pt-4">
                 <Button
