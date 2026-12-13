@@ -9,9 +9,8 @@ import { usePageTitle } from "../components/hooks/usePageTitle";
 const EMPTY_ALERT = { type: "", message: "" };
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-usePageTitle("Forgot Password | DREI");
-
 export default function ForgotPassword() {
+  usePageTitle("Forgot Password | DREI");
   const { forgotPassword } = useAuth();
 
   const [email, setEmail] = useState("");
