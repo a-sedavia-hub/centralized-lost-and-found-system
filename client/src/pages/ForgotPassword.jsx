@@ -4,9 +4,12 @@ import Alert from "../components/Alert";
 import AuthLayout, { Field } from "../components/AuthLayout";
 import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../services/api";
+import { usePageTitle } from "../components/hooks/usePageTitle";
 
 const EMPTY_ALERT = { type: "", message: "" };
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+usePageTitle("Forgot Password | DREI");
 
 export default function ForgotPassword() {
   const { forgotPassword } = useAuth();
