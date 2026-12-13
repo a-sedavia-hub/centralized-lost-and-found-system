@@ -144,7 +144,9 @@ export async function getItems() {
     await delay();
     return [...mockItems];
   }
-  const { data } = await api.get(ENDPOINTS.items);
+  const { data } = await api.get(ENDPOINTS.items, {
+    params: { item_status: "all" },
+  });
   const list = Array.isArray(data) ? data : (data?.items ?? []);
   return list.map(normalizeItem);
 }

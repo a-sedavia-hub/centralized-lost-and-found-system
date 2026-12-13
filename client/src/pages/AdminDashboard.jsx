@@ -10,8 +10,11 @@ import formatDate from "../utils/formatDate";
 
 const PAGE_SIZE = 5;
 const STATUSES = ["Unclaimed", "Claimed", "Found", "Lost"];
-const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "http://localhost:5000";
-
+const API_ORIGIN = (
+  import.meta.env.VITE_API_ORIGIN ||
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000").replace(/\/api\/?$/, "");
+  
 const btnSecondary =
   "rounded-md border border-line px-3 py-2 text-sm font-medium text-ink transition hover:bg-brand-light hover:text-brand";
 const btnSmall =

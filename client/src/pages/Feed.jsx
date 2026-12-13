@@ -9,7 +9,10 @@ import { CATEGORIES } from "../constants/Categories";
 import ClaimModal from "../components/ClaimModal";
 
 const DEBOUNCE_MS = 300;
-const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "http://localhost:5000";
+const API_ORIGIN = (
+  import.meta.env.VITE_API_ORIGIN ||
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000").replace(/\/api\/?$/, "");
 
 function Feed() {
   // Claim modal state

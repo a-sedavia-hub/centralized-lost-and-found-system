@@ -6,275 +6,47 @@ const path = require("path");
 const db = require("../config/db");
 const { isLoggedIn, isAdmin } = require("../middleware/authMiddleware");
 
+// ---------- Upload Configuration ----------
 const uploadDir = path.join(__dirname, "..", "uploads");
 fs.mkdirSync(uploadDir, { recursive: true });
 
-// Multer Setup - Configure storage for uploaded photos
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadDir);
-  },
-  filename: (req, file, cb) => {
-    // Generate a unique filename using timestamp and original extension
-    cb(null, Date.now() + path.extname(file.originalname));
-  },
+  destination: (_req, _file, cb) => cb(null, uploadDir),
+  filename: (_req, file, cb) =>
+    cb(null, `${Date.now()}${path.extname(file.originalname)}`),
 });
 
 const upload = multer({
-  storage: storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // Limit file size to 5MB
+  storage,
+  limits: { fileSize: MAX_UPLOAD_BYTES },
 });
 
-// POST /api/items -> Fahad
-router.post("/", isLoggedIn, upload.single("image"), async (req, res) => {
-  try {
-    const { item_name, category, item_description, item_type, item_location } =
-      req.body;
-
-    // item_name, category, item_type and item_location are NOT NULL in the table
-    if (!item_name || !category || !item_type || !item_location) {
-      return res.status(400).json({
-        message:
-          "item_name, category, item_type and item_location are required",
-      });
-    }
-
-    if (!["Lost", "Found"].includes(item_type)) {
-      return res
-        .status(400)
-        .json({ message: "item_type must be 'Lost' or 'Found'" });
-    }
-
-    const image_url = req.file ? `/uploads/${req.file.filename}` : null;
-    const reporter_id = req.session.user_id;
-
-    const [result] = await db.query(
-      `INSERT INTO item
-        (item_name, category, item_description, item_type, image_url, item_location, reporter_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [
-        item_name,
-        category,
-        item_description || null,
-        item_type,
-        image_url,
-        item_location,
-        reporter_id,
-      ],
-    );
-
-    res.status(201).json({ message: "Item posted", item_id: result.insertId });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: "Server error" });
-  }
-});
-// GET /api/items -> Gian
-router.get("/", isLoggedIn, async (req, res) => {
-  try {
-    // Get search, category, and type (or status fallback) from URL query parameters
-    const { search, category, type, status } = req.query;
-    const itemTypeParam = type ?? status;
-
-    // Prepare dynamic SQL conditions and values
-    const conditions = [];
-    const values = [];
-
-    // Search items by name
-    if (search !== undefined) {
-      if (typeof search !== "string") {
-        return res.status(400).json({
-          success: false,
-          message: "Search must be a valid text value",
-        });
-      }
-
-      const searchTerm = search.trim();
-
-      if (searchTerm) {
-        conditions.push("item_name LIKE ?");
-        values.push(`%${searchTerm}%`);
-      }
-    }
-
-    // Filter items by category
-    if (category !== undefined) {
-      if (typeof category !== "string") {
-        return res.status(400).json({
-          success: false,
-          message: "Category must be a valid text value",
-        });
-      }
-
-      const categoryFilter = category.trim();
-
-      if (categoryFilter && categoryFilter.toLowerCase() !== "all") {
-        conditions.push("category = ?");
-        values.push(categoryFilter);
-      }
-    }
-
-    if (itemTypeParam !== undefined) {
-      if (typeof itemTypeParam !== "string") {
-        return res.status(400).json({
-          success: false,
-          message: "Type must be a valid text value",
-        });
-      }
-
-      const typeFilter = itemTypeParam.trim();
-
-      if (typeFilter && typeFilter.toLowerCase() !== "all") {
-        conditions.push("item_type = ?");
-        values.push(typeFilter);
-      }
-    }
-
-    let sql = `
-      SELECT
-        item_id,
-        item_name,
-        category,
-        item_description,
-        item_type,
-        image_url,
-        item_location,
-        item_status,
-        date_reported,
-        reporter_id
-      FROM item
-    `;
-
-    // Add WHERE only when filters are provided
-    if (conditions.length > 0) {
-      sql += " WHERE " + conditions.join(" AND ");
-    }
-
-    // Show newest reported items first
-    sql += " ORDER BY date_reported DESC";
-
-    // Execute the query
-    const [items] = await db.query(sql, values);
-
-    // Return the results
-    res.status(200).json({
-      success: true,
-      count: items.length,
-      items: items,
-    });
-  } catch (err) {
-    console.error("Error fetching items:", err);
-
-    res.status(500).json({
-      success: false,
-      message: "Server error while fetching items",
-    });
-  }
-});
+// ---------- Constants & Helpers ----------
+const ITEM_TYPES = ["Lost", "Found"];
 const ITEM_STATUSES = ["Unclaimed", "Claimed"];
+const PUT_REQUIRED_FIELDS = [
+  "item_name",
+  "category",
+  "item_type",
+  "item_location",
+  "item_status",
+  "date_reported",
+];
 
-// PUT /api/items/:id -> admin edits an item
-router.put("/:id", isAdmin, async (req, res) => {
-  try {
-    const itemId = Number(req.params.id);
-    if (!Number.isInteger(itemId) || itemId <= 0) {
-      return res.status(400).json({ message: "Invalid item id" });
-    }
-
-    const { item_name, category, item_description, item_type, item_location, item_status } =
-      req.body;
-    const name = typeof item_name === "string" ? item_name.trim() : "";
-    const categoryName = typeof category === "string" ? category.trim() : "";
-    const location = typeof item_location === "string" ? item_location.trim() : "";
-    const description = typeof item_description === "string" ? item_description.trim() : "";
-
-    if (!name || !categoryName || !location || !item_type) {
-      return res.status(400).json({
-        message: "item_name, category, item_type and item_location are required",
-      });
-    }
-    if (name.length > 100 || categoryName.length > 50 || location.length > 150) {
-      return res.status(400).json({ message: "One of the fields is too long" });
-    }
-    if (!["Lost", "Found"].includes(item_type)) {
-      return res.status(400).json({ message: "item_type must be 'Lost' or 'Found'" });
-    }
-    if (item_status !== undefined && !ITEM_STATUSES.includes(item_status)) {
-      return res
-        .status(400)
-        .json({ message: "item_status must be 'Unclaimed' or 'Claimed'" });
-    }
-
-    const [existing] = await db.query(
-      "SELECT item_id, item_status FROM item WHERE item_id = ?",
-      [itemId],
-    );
-    if (existing.length === 0) {
-      return res.status(404).json({ message: "Item not found" });
-    }
-
-    await db.query(
-      `UPDATE item
-       SET item_name = ?, category = ?, item_description = ?, item_type = ?, item_location = ?, item_status = ?
-       WHERE item_id = ?`,
-      [
-        name,
-        categoryName,
-        description || null,
-        item_type,
-        location,
-        item_status ?? existing[0].item_status,
-        itemId,
-      ],
-    );
-
-    const [rows] = await db.query(
-      `SELECT item_id, item_name, category, item_description, item_type, image_url,
-              item_location, item_status, date_reported, reporter_id
-       FROM item WHERE item_id = ?`,
-      [itemId],
-    );
-    return res.json({ message: "Item updated successfully", item: rows[0] });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ message: "Server error" });
-  }
-});
-
-// DELETE /api/items/:id -> admin deletes an item (its claims are removed too: ON DELETE CASCADE)
-router.delete("/:id", isAdmin, async (req, res) => {
-  try {
-    const itemId = Number(req.params.id);
-    if (!Number.isInteger(itemId) || itemId <= 0) {
-      return res.status(400).json({ message: "Invalid item id" });
-    }
-
-    const [rows] = await db.query("SELECT image_url FROM item WHERE item_id = ?", [itemId]);
-    if (rows.length === 0) {
-      return res.status(404).json({ message: "Item not found" });
-    }
-
-    await db.query("DELETE FROM item WHERE item_id = ?", [itemId]);
-
-    // Remove the uploaded photo too (only files that live inside the uploads folder)
-    const image = rows[0].image_url;
-    if (image && image.startsWith("/uploads/")) {
-      await fs.promises.unlink(path.join(uploadDir, path.basename(image))).catch(() => {});
-    }
-
-    return res.json({ message: "Item deleted successfully" });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ message: "Server error" });
-  }
-});
-
-// PUT & PATCH /api/items/:id
-router.put("/:id", isLoggedIn, handleUpdateItem);
-router.patch("/:id", isLoggedIn, handleUpdateItem);
-
-const ALLOWED_ITEM_TYPES = new Set(["Lost", "Found"]);
-const ALLOWED_ITEM_STATUSES = new Set(["Unclaimed", "Claimed"]);
+const ITEM_SELECT_COLUMNS = `
+  item_id,
+  item_name,
+  category,
+  item_description,
+  item_type,
+  image_url,
+  item_location,
+  item_status,
+  date_reported,
+  reporter_id
+`;
 
 function normalizeItem(row) {
   return {
@@ -295,6 +67,216 @@ function parseMySqlDate(value) {
   return parsed.toISOString().slice(0, 19).replace("T", " ");
 }
 
+function getOptionalStringFilter(param, label) {
+  if (param === undefined) return { value: null };
+  if (typeof param !== "string") {
+    return { error: `${label} must be a valid text value` };
+  }
+  const trimmed = param.trim();
+  if (!trimmed || trimmed.toLowerCase() === "all") {
+    return { value: null };
+  }
+  return { value: trimmed };
+}
+
+function buildItemUpdates(body, isPut) {
+  const source = body || {};
+  const candidates = {
+    item_name: source.item_name ?? source.name,
+    category: source.category,
+    item_type: source.item_type ?? source.type,
+    item_location: source.item_location ?? source.location,
+    item_description: source.item_description ?? source.detail,
+    item_status: source.item_status ?? source.status,
+    date_reported: source.date_reported ?? source.date,
+  };
+
+  const updates = {};
+  for (const [col, val] of Object.entries(candidates)) {
+    if (val !== undefined) updates[col] = val;
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return { error: "No editable fields provided" };
+  }
+
+  if (isPut) {
+    const missing = PUT_REQUIRED_FIELDS.filter(
+      (field) =>
+        updates[field] === undefined || String(updates[field]).trim() === "",
+    );
+    if (missing.length > 0) {
+      return {
+        error: `Missing required fields for PUT: ${missing.join(", ")}`,
+      };
+    }
+  }
+
+  const requiredTextFields = [
+    ["item_name", 100],
+    ["category", 50],
+    ["item_location", 150],
+  ];
+
+  for (const [field, maxLen] of requiredTextFields) {
+    if (field in updates) {
+      const trimmed = String(updates[field]).trim();
+      if (!trimmed) return { error: `${field} cannot be empty` };
+      if (trimmed.length > maxLen) {
+        return { error: `${field} must not exceed ${maxLen} characters` };
+      }
+      updates[field] = trimmed;
+    }
+  }
+
+  if ("item_type" in updates && !ITEM_TYPES.includes(updates.item_type)) {
+    return { error: "item_type must be 'Lost' or 'Found'" };
+  }
+
+  if ("item_status" in updates) {
+    const trimmedStatus = String(updates.item_status).trim();
+    if (!ITEM_STATUSES.includes(trimmedStatus)) {
+      return { error: "item_status must be 'Unclaimed' or 'Claimed'" };
+    }
+    updates.item_status = trimmedStatus;
+  }
+
+  if ("item_description" in updates) {
+    updates.item_description =
+      updates.item_description === null
+        ? null
+        : String(updates.item_description).trim() || null;
+  }
+
+  if ("date_reported" in updates) {
+    const formattedDate = parseMySqlDate(updates.date_reported);
+    if (!formattedDate) return { error: "Invalid date_reported format" };
+    updates.date_reported = formattedDate;
+  }
+
+  return { updates };
+}
+
+// ---------- Routes ----------
+
+// POST /api/items
+router.post("/", isLoggedIn, upload.single("image"), async (req, res) => {
+  try {
+    const { item_name, category, item_description, item_type, item_location } =
+      req.body;
+
+    if (!item_name || !category || !item_type || !item_location) {
+      return res.status(400).json({
+        message:
+          "item_name, category, item_type and item_location are required",
+      });
+    }
+
+    if (!ITEM_TYPES.includes(item_type)) {
+      return res
+        .status(400)
+        .json({ message: "item_type must be 'Lost' or 'Found'" });
+    }
+
+    const imageUrl = req.file ? `/uploads/${req.file.filename}` : null;
+    const reporterId = req.session.user_id;
+
+    const [result] = await db.query(
+      `INSERT INTO item
+        (item_name, category, item_description, item_type, image_url, item_location, reporter_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        item_name.trim(),
+        category.trim(),
+        item_description?.trim() || null,
+        item_type,
+        imageUrl,
+        item_location.trim(),
+        reporterId,
+      ],
+    );
+
+    return res
+      .status(201)
+      .json({ message: "Item posted", item_id: result.insertId });
+  } catch (err) {
+    console.error("Error creating item:", err);
+    return res.status(500).json({ message: "Server error" });
+  }
+});
+
+// GET /api/items
+router.get("/", isLoggedIn, async (req, res) => {
+  try {
+    const { search, category, type, status } = req.query;
+    const conditions = [];
+    const values = [];
+
+    if (search !== undefined) {
+      if (typeof search !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: "Search must be a valid text value",
+        });
+      }
+      const searchTerm = search.trim();
+      if (searchTerm) {
+        conditions.push("item_name LIKE ?");
+        values.push(`%${searchTerm}%`);
+      }
+    }
+
+    const filters = [
+      [getOptionalStringFilter(category, "Category"), "category = ?"],
+      [getOptionalStringFilter(type ?? status, "Type"), "item_type = ?"],
+    ];
+
+    for (const [result, clause] of filters) {
+      if (result.error) {
+        return res
+          .status(400)
+          .json({ success: false, message: result.error });
+      }
+      if (result.value) {
+        conditions.push(clause);
+        values.push(result.value);
+      }
+    }
+
+    // Default to 'Unclaimed' for feeds; pass ?item_status=all for full admin view
+    const rawStatus =
+      typeof req.query.item_status === "string"
+        ? req.query.item_status.trim()
+        : "Unclaimed";
+
+    if (rawStatus && rawStatus.toLowerCase() !== "all") {
+      conditions.push("item_status = ?");
+      values.push(rawStatus);
+    }
+
+    let sql = `SELECT ${ITEM_SELECT_COLUMNS} FROM item`;
+    if (conditions.length > 0) {
+      sql += ` WHERE ${conditions.join(" AND ")}`;
+    }
+    sql += " ORDER BY date_reported DESC";
+
+    const [items] = await db.query(sql, values);
+
+    return res.status(200).json({
+      success: true,
+      count: items.length,
+      items,
+    });
+  } catch (err) {
+    console.error("Error fetching items:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Server error while fetching items",
+    });
+  }
+});
+
+// PUT & PATCH /api/items/:id -> admin edits an item
 async function handleUpdateItem(req, res) {
   try {
     const itemId = Number(req.params.id);
@@ -305,131 +287,18 @@ async function handleUpdateItem(req, res) {
       });
     }
 
-    const isPut = req.method === "PUT";
-    const body = req.body || {};
-
-    // Support both canonical item_* keys and short aliases
-    const candidateMap = {
-      item_name: body.item_name ?? body.name,
-      category: body.category,
-      item_type: body.item_type ?? body.type,
-      item_location: body.item_location ?? body.location,
-      item_description: body.item_description ?? body.detail,
-      item_status: body.item_status ?? body.status,
-      date_reported: body.date_reported ?? body.date,
-    };
-
-    const updates = {};
-    for (const [col, val] of Object.entries(candidateMap)) {
-      if (val !== undefined) {
-        updates[col] = val;
-      }
-    }
-
-    if (Object.keys(updates).length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "No editable fields provided",
-      });
-    }
-
-    if (isPut) {
-      const requiredForPut = [
-        "item_name",
-        "category",
-        "item_type",
-        "item_location",
-        "item_status",
-        "date_reported",
-      ];
-      const missing = requiredForPut.filter(
-        (col) =>
-          updates[col] === undefined || String(updates[col]).trim() === "",
-      );
-      if (missing.length > 0) {
-        return res.status(400).json({
-          success: false,
-          message: `Missing required fields for PUT: ${missing.join(", ")}`,
-        });
-      }
-    }
-
-    if ("item_name" in updates) {
-      const trimmedName = String(updates.item_name).trim();
-      if (!trimmedName) {
-        return res.status(400).json({
-          success: false,
-          message: "item_name cannot be empty",
-        });
-      }
-      updates.item_name = trimmedName;
-    }
-
-    if ("category" in updates) {
-      const trimmedCategory = String(updates.category).trim();
-      if (!trimmedCategory) {
-        return res.status(400).json({
-          success: false,
-          message: "category cannot be empty",
-        });
-      }
-      updates.category = trimmedCategory;
-    }
-
-    if ("item_type" in updates) {
-      if (!ALLOWED_ITEM_TYPES.has(updates.item_type)) {
-        return res.status(400).json({
-          success: false,
-          message: "item_type must be 'Lost' or 'Found'",
-        });
-      }
-    }
-
-    if ("item_location" in updates) {
-      const trimmedLocation = String(updates.item_location).trim();
-      if (!trimmedLocation) {
-        return res.status(400).json({
-          success: false,
-          message: "item_location cannot be empty",
-        });
-      }
-      updates.item_location = trimmedLocation;
-    }
-
-    if ("item_status" in updates) {
-      const trimmedStatus = String(updates.item_status).trim();
-      if (!ALLOWED_ITEM_STATUSES.has(trimmedStatus)) {
-        return res.status(400).json({
-          success: false,
-          message: "item_status must be 'Unclaimed' or 'Claimed'",
-        });
-      }
-      updates.item_status = trimmedStatus;
-    }
-
-    if ("item_description" in updates) {
-      updates.item_description =
-        updates.item_description === null
-          ? null
-          : String(updates.item_description).trim();
-    }
-
-    if ("date_reported" in updates) {
-      const formattedDate = parseMySqlDate(updates.date_reported);
-      if (!formattedDate) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid date_reported format",
-        });
-      }
-      updates.date_reported = formattedDate;
+    const { updates, error } = buildItemUpdates(
+      req.body,
+      req.method === "PUT",
+    );
+    if (error) {
+      return res.status(400).json({ success: false, message: error });
     }
 
     const [existing] = await db.query(
-      `SELECT item_id FROM item WHERE item_id = ?`,
+      "SELECT item_id FROM item WHERE item_id = ?",
       [itemId],
     );
-
     if (existing.length === 0) {
       return res.status(404).json({
         success: false,
@@ -444,19 +313,7 @@ async function handleUpdateItem(req, res) {
     await db.query(`UPDATE item SET ${setClause} WHERE item_id = ?`, params);
 
     const [updatedRows] = await db.query(
-      `SELECT
-        item_id,
-        item_name,
-        category,
-        item_description,
-        item_type,
-        image_url,
-        item_location,
-        item_status,
-        date_reported,
-        reporter_id
-      FROM item
-      WHERE item_id = ?`,
+      `SELECT ${ITEM_SELECT_COLUMNS} FROM item WHERE item_id = ?`,
       [itemId],
     );
 
@@ -473,60 +330,38 @@ async function handleUpdateItem(req, res) {
   }
 }
 
-// DELETE /api/items/:id - Delete an item
+router.put("/:id", isAdmin, handleUpdateItem);
+router.patch("/:id", isAdmin, handleUpdateItem);
+
+// DELETE /api/items/:id -> admin deletes an item (claims cascade via FK)
 router.delete("/:id", isAdmin, async (req, res) => {
   try {
-   
-    const item_id = Number(req.params.id);
-
-    
-    if (!Number.isSafeInteger(item_id) || item_id <= 0) {
-      return res.status(400).json({
-        success: false,
-        message: "A valid item ID is required",
-      });
+    const itemId = Number(req.params.id);
+    if (!Number.isInteger(itemId) || itemId <= 0) {
+      return res.status(400).json({ message: "Invalid item id" });
     }
 
-    
-    const [items] = await db.query(
-      "SELECT item_id FROM item WHERE item_id = ?",
-      [item_id]
+    const [rows] = await db.query(
+      "SELECT image_url FROM item WHERE item_id = ?",
+      [itemId],
     );
-
-    if (items.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Item not found",
-      });
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "Item not found" });
     }
 
-    
-    // Related claims are automatically deleted because of ON DELETE CASCADE
-    const [result] = await db.query(
-      "DELETE FROM item WHERE item_id = ?",
-      [item_id]
-    );
+    await db.query("DELETE FROM item WHERE item_id = ?", [itemId]);
 
-    
-    if (result.affectedRows === 0) {
-      return res.status(404).json({
-        success: false,
-        message: "Item not found",
-      });
+    const image = rows[0].image_url;
+    if (image && image.startsWith("/uploads/")) {
+      await fs.promises
+        .unlink(path.join(uploadDir, path.basename(image)))
+        .catch(() => {});
     }
 
-    return res.status(200).json({
-      success: true,
-      message: "Item and its related claims deleted successfully",
-    });
-
+    return res.json({ message: "Item deleted successfully" });
   } catch (err) {
     console.error("Error deleting item:", err);
- 
-    return res.status(500).json({
-      success: false,
-      message: "Server error while deleting item",
-    });
+    return res.status(500).json({ message: "Server error" });
   }
 });
 

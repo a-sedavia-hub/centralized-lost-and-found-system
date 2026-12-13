@@ -5,7 +5,12 @@ const router = express.Router();
 const db = require("../config/db");
 
 const TOKEN_MINUTES = 15;
-const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
+const CLIENT_URL = (
+  process.env.CLIENT_URL ||
+  process.env.CORS_ORIGIN || 
+  "http://localhost:5173"
+).replace(/\/$/, "");
+
 const GENERIC_MESSAGE =
   "If that email is registered, a password reset link has been sent.";
 
@@ -25,11 +30,66 @@ function passwordError(password) {
   return "";
 }
 
-// No mail service is configured in this project yet. In development the link is
-// printed in the server terminal. For production, send it here (e.g. nodemailer).
+// We'll use Nodemailer
+const nodemailer = require("nodemailer");
+
 async function sendResetEmail(email, link) {
   if (process.env.NODE_ENV !== "production") {
     console.log(`[DEV] Password reset link for ${email}: ${link}`);
+  }
+
+  if (process.env.RESEND_API_KEY) {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: process.env.MAIL_FROM || "DREI Lost and Found <onboarding@resend.dev>",
+        to: [email],
+        subject: "Password Reset Request",
+        html: `
+          <p>We received a request to reset your password.</p>
+          <p><a href="${link}">Click here to reset your password</a> (valid for ${TOKEN_MINUTES} minutes).</p>
+          <p>If you didn't request this, you can safely ignore this email.</p>
+          `,
+      }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Resend API error: ${res.status} ${errText}`);
+    }
+    return;
+  }
+
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT || 587),
+    secure: Number(process.env.SMTP_PORT) === 465,
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASS,
+    },
+  });
+
+  await transporter.sendMail({
+    from: process.env.MAIL_FROM || process.env.SMTP_USER,
+    to: email,
+    subject: "Password Reset Request",
+    html: `
+      <p>We received a request to reset your password.</p>
+      <p><a href="${link}">Click here to reset your password</a> (valid for ${TOKEN_MINUTES} minutes).</p>
+      <p>If you didn't request this, you can safely ignore this email.</p>
+      `,
+    });
+    return;
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    console.warn("[WARN] No email service configured. Password reset emails will not be sent.");
   }
 }
 

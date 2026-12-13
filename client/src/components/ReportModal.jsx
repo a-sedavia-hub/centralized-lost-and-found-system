@@ -15,7 +15,7 @@ const MAX_IMAGE_MB = 5;
 const INITIAL_VALUES = {
   reportType: "Lost",
   itemName: "",
-  category: "Electronics / Gadgets",
+  category: "",
   location: CATEGORIES[0] || "",
   description: "",
   secretMark: "",
