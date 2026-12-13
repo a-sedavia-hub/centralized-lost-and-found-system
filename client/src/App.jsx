@@ -10,6 +10,7 @@ import Feed from "./pages/Feed";
 import AdminDashboard from "./pages/AdminDashboard";
 import ManageItems from "./pages/ManageItems";
 import ClaimRequests from "./pages/ClaimRequests";
+import HomePage from "./pages/HomePage";
 
 import Layout from "./components/Layout/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -17,8 +18,8 @@ import ProtectedRoute from "./components/ProtectedRoute";
 export default function App() {
   return (
     <Routes>
-      {/* Redirect homepage to Login */}
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      {/* Landing page*/}
+      <Route path="/" element={<HomePage/>}/>
 
       {/* Authentication Pages */}
       <Route path="/login" element={<Login />} />
@@ -50,6 +51,7 @@ export default function App() {
         <Route index element={<AdminDashboard />} />
         <Route path="items" element={<ManageItems />} />
         <Route path="claims" element={<ClaimRequests />} />
+        <Route path="home" element={<HomePage />} />
       </Route>
 
       {/* 404 Page */}

@@ -1,10 +1,11 @@
 
 import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Link,Outlet } from "react-router-dom";
 import BrandMark from "./BrandMark";
 import Alert from "./Alert";
 import Modal from "./Layout/Modal";
 import { CATEGORIES } from "../constants/Categories";
+import bg from "../assets/HomePage.jpg";
 
 const REPORT_TYPES = [
   { label: "I Lost an Item", value: "Lost" },
@@ -66,6 +67,7 @@ export function Field({
 }) {
   const isPassword = type === "password";
   const [showPassword, setShowPassword] = useState(false);
+  
 
   return (
     <div>
@@ -147,10 +149,23 @@ export default function AuthLayout({
     return <EditItemFormLayout {...editItemProps} />;
   }
 
-  // Login and Register layout
+// Login and Register layout
   return (
-    <div className="flex min-h-screen items-center justify-center bg-page px-4 py-8">
-      <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-6 shadow-md">
+    <div
+      className="relative flex min-h-screen items-center justify-center bg-cover bg-center px-4 py-8"
+      style={{
+        backgroundImage: `linear-gradient(rgba(255,255,255,0.25), rgba(255,255,255,0.25)), url(${bg})`,
+      }}
+    >
+      {/* Back button */}
+      <Link
+        to="/"
+        className="absolute left-4 top-4 rounded-md border border-gray-500 bg-white/80 px-3 py-1.5 text-sm font-semibold text-gray-900 transition hover:bg-white"
+      >
+        &larr; Back
+      </Link>
+
+      <div className="w-full max-w-sm rounded-xl border border-line bg-surface/95 p-6 shadow-md">
         <div className="mb-6 flex flex-col items-center text-center">
           <BrandMark
             className="flex-col gap-2"
@@ -159,14 +174,10 @@ export default function AuthLayout({
           />
 
           {title && (
-            <h1 className="mt-2 text-base font-semibold text-ink">
-              {title}
-            </h1>
+            <h1 className="mt-2 text-base font-semibold text-ink">{title}</h1>
           )}
 
-          {subtitle && (
-            <p className="mt-1 text-xs text-muted">{subtitle}</p>
-          )}
+          {subtitle && <p className="mt-1 text-xs text-muted">{subtitle}</p>}
         </div>
 
         {children || <Outlet />}
@@ -174,7 +185,7 @@ export default function AuthLayout({
     </div>
   );
 }
-
+ 
 // Reusable Report Form Design
 function ReportFormLayout({
   values,
