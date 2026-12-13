@@ -76,40 +76,36 @@ export default function Login() {
       const loggedInUser =
         data?.user ||
         data?.data?.user ||
-        (data?.id || data?.email || data?.full_name || data?.name
+        (data?.id || data?.user_id || data?.email || data?.full_name || data?.name
           ? data
           : null);
 
-      const role = String(
-        loggedInUser?.user_role ?? loggedInUser?.role ?? "",
-      ).toLowerCase();
-
+      const isAdmin = isAdminUser(loggedInUser);
       const fromLocation = location.state?.from;
       const fromPath = fromLocation?.pathname;
 
       const canRedirectToFrom =
-        fromPath &&
+        typeof fromPath === "string" &&
+        fromPath.startsWith("/") &&
+        !fromPath.startsWith("//") &&
         fromPath !== "/login" &&
         fromPath !== "/register" &&
-        (!fromPath.startsWith("/admin") || role === "admin");
+        (!fromPath.startsWith("/admin") || isAdmin);
 
       const targetPath = canRedirectToFrom
         ? `${fromPath}${fromLocation?.search || ""}`
-        : role === "admin"
+        : isAdmin
           ? "/admin"
           : "/feed";
-
+      
+      setRedirecting(true);
       setAlert({
         type: "success",
         message: "Login successful! Redirecting...",
       });
 
       redirectTimerRef.current = setTimeout(() => {
-        // Back to the page they tried to open, otherwise /admin for admins and /feed for everyone else
-        const target =
-          location.state?.from?.pathname ||
-          (isAdminUser(data?.user) ? "/admin" : "/feed");
-        navigate(target, { replace: true });
+        navigate(targetPath, { replace: true }); 
       }, 800);
     } catch (error) {
       setAlert({
